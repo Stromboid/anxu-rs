@@ -7,6 +7,10 @@ on:
         description: "版本号（用来命名 dist/anxu-<version>-win-x64；留空则取 Cargo.toml 的 workspace version）"
         required: false
         default: ""
+      release_tag:
+        description: "可选：手动触发时把安装包也上传到这个 Release tag（如 v0.1.0）；留空只上传到 Actions artifact"
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
@@ -114,12 +118,13 @@ jobs:
           if-no-files-found: error
 
       - name: Upload to GitHub Release (tag push)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
+          if ("${{ inputs.release_tag }}" -ne "") { $tag = "${{ inputs.release_tag }}" }
           $setup = "dist/anxu-$env:VERSION-win-x64-setup.exe"
           gh release view $tag --repo ${{ github.repository }} *> $null
           if ($LASTEXITCODE -ne 0) {
