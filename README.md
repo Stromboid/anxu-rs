@@ -30,6 +30,12 @@
 cargo install --path crates/anxu-cli
 ```
 
+Windows 安装包（NSIS，每用户安装，无需管理员）：
+
+- 从 [Releases](https://github.com/735876214/anxu-rs/releases) 下载 `anxu-<版本>-win-x64-setup.exe` 运行即可
+- 或由 GitHub Actions 自动构建：`.github/workflows/build-installer.yml`（打 `v*` tag 或手动 `workflow_dispatch`；可填 `release_tag` 把安装包上传到对应 Release）
+- 本地构建：`makensis /INPUTCHARSET UTF8 installer.nsi`（在 `installer/` 下，产物在 `dist/`），详见 `installer/README.md`
+
 或直接运行：
 
 ```sh
