@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>案序 · 操作界面</title>
+<style>
+:root{--bg:#ffffff;--pane:#f7f7f8;--text:#111214;--muted:#7a7d85;--line:#e8e8ea;--chip:#f0f0f2;--chip-hover:#e7e7ea;--accent:#2563eb;--accent-soft:#eaf2ff;--warn:#f4f6ff;--ok:#16a34a;--shadow:0 1px 2px rgba(16,24,40,.06);--radius:10px}
+html[data-theme="dark"]{--bg:#17181c;--pane:#1d1f24;--text:#e8e9eb;--muted:#9296a0;--line:#2a2d35;--chip:#262930;--chip-hover:#30343d;--accent:#5b8cff;--accent-soft:#1e2a44;--warn:#1c2338;--shadow:0 1px 2px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:var(--text);background:var(--pane);overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit;color:inherit}
+#app{display:flex;flex-direction:column;height:100%}
+.titlebar{height:36px;display:flex;align-items:center;gap:8px;padding:0 0 0 12px;background:var(--pane);flex:none}
+.titlebar .logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#4f7cff,#2a5bd7);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.titlebar .name{font-weight:600;font-size:14px}
+.titlebar .spacer{flex:1}
+.titlebar .win{display:flex;height:100%}
+.titlebar .win button{width:44px;height:100%;display:grid;place-items:center;color:var(--muted)}
+.titlebar .win button:hover{background:var(--chip)}
+.titlebar .win button.close:hover{background:#e81123;color:#fff}
+.shell{flex:1;display:flex;min-height:0}
+.sidebar{width:212px;flex:none;display:flex;flex-direction:column;padding:6px 10px 8px;background:var(--pane);min-height:0}
+.searchbtn{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--muted);margin:4px 0 8px;box-shadow:var(--shadow)}
+.searchbtn .k{margin-left:auto;font-size:11px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:2px;overflow:auto}
+.nav-item{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;font-size:14px;color:var(--text);text-align:left;width:100%}
+.nav-item:hover{background:var(--chip)}
+.nav-item.active{background:var(--chip);font-weight:600}
+.nav-item .ico{width:18px;height:18px;flex:none;display:grid;place-items:center;color:var(--muted)}
+.nav-item .badge{margin-left:auto;color:var(--accent);font-size:12px}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.pro{display:block;width:100%;text-align:center;padding:7px 8px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:12px}
+.settingsrow{display:flex;align-items:center;gap:6px;padding:4px 6px}
+.settingsrow .label{flex:1;display:flex;align-items:center;gap:8px;height:30px;border-radius:8px;padding:0 6px}
+.settingsrow .label:hover{background:var(--chip)}
+.themebtns{display:flex;gap:2px}
+.themebtns button{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
+.themebtns button.on{background:var(--chip);color:var(--text)}
+.main{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:var(--shadow);display:flex;flex-direction:column;margin:4px 8px 0 0;overflow:hidden}
+.page{flex:1;overflow:auto;padding:22px 40px 12px;display:flex;flex-direction:column}
+.page-head{display:flex;align-items:flex-start;gap:12px}
+.page-head h1{margin:0;font-size:30px;line-height:1.2;letter-spacing:.5px}
+.page-sub{color:var(--muted);font-size:13px;margin-top:4px}
+.head-actions{margin-left:auto;display:flex;gap:8px;align-items:center;padding-top:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.pill.soft{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.banner{display:flex;align-items:center;gap:8px;margin:14px 0 6px;padding:8px 12px;border-radius:8px;background:var(--warn);font-size:13px}
+.banner .link{color:var(--accent);cursor:pointer}
+.banner .x{margin-left:auto;color:var(--muted);cursor:pointer}
+.toolbar{display:flex;align-items:center;gap:8px;margin:10px 0 6px}
+.tab{padding:4px 10px;border-radius:8px;background:var(--chip);font-size:13px}
+.tab.active{background:var(--chip-hover);font-weight:600}
+.toolbar .grow{flex:1}
+.minisearch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--muted);font-size:13px;min-width:240px}
+.minisearch input{border:0;outline:0;background:transparent;flex:1;min-width:0;color:var(--text)}
+.minisearch .k{font-size:11px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 0 60px;gap:6px}
+.empty h2{font-size:16px;margin:0 0 2px}
+.empty .lead{color:var(--muted);font-size:13px;margin-bottom:14px}
+.hintbox{width:min(520px,100%);background:var(--chip);border-radius:10px;padding:10px 16px;text-align:left;font-size:13px;margin:4px 0}
+.hintbox b{font-weight:600}
+.empty .small{color:var(--muted);font-size:12px;margin-top:8px}
+.footer{flex:none;display:flex;align-items:center;gap:14px;padding:8px 40px 10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.footer .keys{display:flex;gap:14px}
+.footer .keys b{font-weight:600;color:var(--muted)}
+.footer .right{margin-left:auto;white-space:nowrap}
+.list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.row:hover{border-color:#cfd3da}
+.row .t{font-weight:600}
+.row .meta{color:var(--muted);font-size:12px}
+.row .grow{flex:1;min-width:0}
+.row .tag{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile .num{font-size:26px;font-weight:700;line-height:1.2}
+.tile .lbl{color:var(--muted);font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h3{margin:0 0 4px;font-size:14px}
+.card p{margin:0;color:var(--muted);font-size:12px}
+.progress{height:5px;border-radius:3px;background:var(--chip);margin-top:8px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent)}
+.check{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);flex:none;cursor:pointer}
+.check.done{background:var(--ok);border-color:var(--ok)}
+.done .t{text-decoration:line-through;color:var(--muted)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:13px;margin-top:10px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.note-card{border-radius:10px;padding:12px;border:1px solid var(--line);background:var(--bg)}
+.note-card[data-color="yellow"]{background:#fff8c7} html[data-theme="dark"] .note-card[data-color="yellow"]{background:#3b3a20}
+.note-card[data-color="pink"]{background:#ffe7ef} html[data-theme="dark"] .note-card[data-color="pink"]{background:#3d2530}
+.note-card[data-color="blue"]{background:#e4f1ff} html[data-theme="dark"] .note-card[data-color="blue"]{background:#1e3050}
+.note-card[data-color="green"]{background:#e3f7e8} html[data-theme="dark"] .note-card[data-color="green"]{background:#1d3a2b}
+.note-card[data-color="purple"]{background:#efe6ff} html[data-theme="dark"] .note-card[data-color="purple"]{background:#2f2545}
+.note-card[data-color="orange"]{background:#ffeedd} html[data-theme="dark"] .note-card[data-color="orange"]{background:#3d2c1c}
+.note-card[data-color="gray"]{background:#f0f0f2} html[data-theme="dark"] .note-card[data-color="gray"]{background:#2a2c31}
+.pin{font-size:12px;color:#b45309}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.show{opacity:.92}
+.modal-back{position:fixed;inset:0;background:rgba(15,20,30,.35);display:none;place-items:center;z-index:40}
+.modal-back.show{display:grid}
+.modal{width:min(520px,92vw);background:var(--bg);border-radius:12px;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal h2{margin:0 0 10px;font-size:17px}
+.modal input,.modal textarea,.modal select{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--bg);margin:4px 0 10px}
+.modal .actions{display:flex;justify-content:flex-end;gap:8px}
+.btn{padding:6px 12px;border-radius:8px;border:1px solid var(--line)}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.muted{color:var(--muted)}
+.switch{display:inline-flex;align-items:center;gap:8px}
+.switch i{width:32px;height:18px;border-radius:999px;background:var(--chip-hover);position:relative;display:inline-block}
+.switch i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.15s}
+.switch.on i{background:var(--accent)} .switch.on i::after{left:16px}
+.sectitle{font-size:13px;color:var(--muted);margin:18px 0 4px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="titlebar">
+    <div class="logo">案</div><div class="name">案序</div>
+    <div class="spacer"></div>
+    <div class="win"><button title="最小化">─</button><button title="最大化">▢</button><button class="close" title="关闭">✕</button></div>
+  </div>
+  <div class="shell">
+    <aside class="sidebar">
+      <button class="searchbtn" id="sideSearch"><span>🔍</span><span>搜索</span><span class="k">Ctrl K</span></button>
+      <nav class="nav" id="nav"></nav>
+      <div class="side-foot">
+        <button class="pro">👑 注册登录，送 14 天专业版</button>
+        <div class="settingsrow">
+          <button class="label" data-go="settings"><span>⚙</span><span>设置</span></button>
+          <div class="themebtns" id="themebtns">
+            <button data-theme="light" title="浅色">☀</button>
+            <button data-theme="dark" title="深色">☾</button>
+            <button data-theme="system" title="跟随系统">🖥</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="page" id="page"></div>
+      <div class="footer" id="footer"></div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
+<script>
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("anxu-ui-" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("anxu-ui-" + k, JSON.stringify(v)); } catch {} }
+};
+const IC = {
+  home: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>",
+  folder: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>",
+  check: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12 3 3 5-6\"/></svg>",
+  book: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 19a2 2 0 0 0 2 2h13v-3\"/></svg>",
+  lib: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"4\" width=\"4\" height=\"16\"/><rect x=\"9\" y=\"4\" width=\"4\" height=\"16\"/><path d=\"m14 6 4-1 2 15-4 1z\"/></svg>",
+  users: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2 20c0-3.5 3-6 7-6s7 2.5 7 6\"/><path d=\"M16 5.5a3.5 3.5 0 0 1 0 7\"/><path d=\"M22 20c0-2.8-1.8-5-4.5-5.8\"/></svg>",
+  star: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.3 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z\"/></svg>",
+  spark: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8\"/></svg>",
+  inbox: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M3 13h5l2 3h4l2-3h5\"/><path d=\"M5 5h14l2 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z\"/></svg>",
+  pin: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M9 4h6l-1 7 3 2v2H7v-2l3-2z\"/><path d=\"M12 15v6\"/></svg>",
+  map: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 4-6 2v14l6-2 6 2 6-2V4l-6 2-6-2z\"/><path d=\"M9 4v14M15 6v14\"/></svg>",
+  flow: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"2\" y=\"10\" width=\"4\" height=\"4\" rx=\"1\"/><rect x=\"18\" y=\"4\" width=\"4\" height=\"4\" rx=\"1\"/><rect x=\"18\" y=\"16\" width=\"4\" height=\"4\" rx=\"1\"/><path d=\"M6 12h6v-6h6M12 12v6h6\"/></svg>",
+};const NAV = [
+  ["workbench", "工作台", "home"],
+  ["projects", "项目", "folder"],
+  ["todos", "待办", "check"],
+  ["knowledge", "知识库", "book"],
+  ["library", "资料库", "lib"],
+  ["contacts", "通讯录", "users"],
+  ["reviews", "评审", "star"],
+  ["canvas", "画布", "flow"],
+  ["notes", "笔记", "pin"],
+  ["desk", "案头", "inbox"],
+  ["map", "地图", "map"],
+  ["agent", "智能体", "spark"],
+];
+const state = {
+  page: (location.hash || "#desk").slice(1),
+  deskFilter: "all",
+  desk: store.get("desk", []),
+  todos: store.get("todos", [
+    {id: 1, title: "整理人民路改造的评审意见", project: "人民路改造", done: false},
+    {id: 2, title: "核对滨江公园的预算表", project: "滨江公园", done: false},
+    {id: 3, title: "给王工发会议纪要", project: "人民路改造", done: true},
+  ]),
+  notes: store.get("notes", [
+    {id: 1, text: "周三前把滨江公园的图审意见回给设计院", color: "yellow", pin: true},
+    {id: 2, text: "新工人进场前要核对保险名单", color: "blue", pin: false},
+  ]),
+  search: "",
+};
+function save() { store.set("desk", state.desk); store.set("todos", state.todos); store.set("notes", state.notes); }
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function(c){ if (c === "&") return "&amp;"; if (c === "<") return "&lt;"; if (c === ">") return "&gt;"; return "&quot;"; }); }
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove("show"); }, 1600); }
+function go(p) { location.hash = "#" + p; state.page = p; state.search = ""; render(); }
+window.addEventListener("hashchange", function(){ state.page = (location.hash || "#desk").slice(1); render(); });
+
+/* ---------- 各页 ---------- */
+function head(title, sub, actions) {
+  return "<div class=\"page-head\"><div><h1>" + title + "</h1>" + (sub ? "<div class=\"page-sub\">" + sub + "</div>" : "") + "</div><div class=\"head-actions\">" + (actions || "") + "</div></div>";
+}
+
+function pageDesk() {
+  const items = state.desk || [];
+  const f = state.deskFilter || "all";
+  const list = items.filter(function(x){ return f === "all" ? true : f === "pending" ? !x.placed : !!x.placed; });
+  let h = head("案头", "统一管理来自 QQ、微信、下载等各个渠道的临时文件，想不到放哪的文件，先无脑甩到这里",
+    "<button class=\"pill soft\"><span class=\"dot\"></span>自动收件</button><button class=\"pill\" title=\"打开案头文件夹\">📁</button>");
+  h += "<div class=\"banner\"><span style=\"color:var(--accent)\">●</span><span>QQ 的文件夹里还有 2 个更早的文件，72 KB</span><span class=\"link\">查看</span><span class=\"x\" onclick=\"this.parentElement.remove()\">✕</span></div>";
+  h += "<div class=\"toolbar\"><button class=\"tab " + (f==="all"?"active":"") + "\" onclick=\"setDeskFilter(\'all\')\">全部 " + items.length + "</button>";
+  if (items.length) h += "<button class=\"tab " + (f==="pending"?"active":"") + "\" onclick=\"setDeskFilter(\'pending\')\">待放 " + items.filter(function(x){return !x.placed}).length + "</button><button class=\"tab " + (f==="placed"?"active":"") + "\" onclick=\"setDeskFilter(\'placed\')\">已放好 " + items.filter(function(x){return x.placed}).length + "</button>";
+  h += "<div class=\"grow\"></div><div class=\"minisearch\">🔍<input id=\"pagesearch\" placeholder=\"搜索文件名、备注、来源\" value=\"" + esc(state.search) + "\" oninput=\"onPageSearch(this.value)\"><span class=\"k\">Ctrl F</span></div></div>";
+  if (!items.length) {
+    h += "<div class=\"empty\">" +
+      "<h2>想不到放哪的文件，先无脑甩到这里</h2>" +
+      "<div class=\"lead\">QQ、微信、下载等各个渠道的临时文件，都在这里统一管理</div>" +
+      "<div class=\"hintbox\"><b>把文件拖到这里</b>，或复制以后按 <b>Ctrl+V</b> 粘贴</div>" +
+      "<div class=\"hintbox\">Windows 资源管理器左边的「案序·案头」：直接拖进去、微信「另存为」选它</div>" +
+      "<div class=\"hintbox\">文件右键「放到案序案头」（Windows 11 在「显示更多选项」里）</div>" +
+      "<div class=\"small\">用不上？在 设置 › 侧边栏 里关掉</div>" +
+      "</div>";
+  } else {
+    h += "<div class=\"list\">" + list.map(function(it, i){
+      return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + esc(it.name) + "</span> <span class=\"meta\">" + esc(it.meta||"") + "</span></span>" + (it.placed ? "<span class=\"tag\">已放好</span>" : "<button class=\"btn primary\" onclick=\"placeDesk(" + i + ")\">放好 (P)</button>") + "<button class=\"btn\" onclick=\"removeDesk(" + i + ")\">不要</button></div>";
+    }).join("") + "</div>";
+  }
+  return {html: h, keys: "<b>空格</b> 预览　 <b>P</b> 放好...　 <b>E</b> 备注　 <b>Delete</b> 不要　 <b>Ctrl+F</b> 搜索　 <b>Ctrl+V</b> 粘贴文件进来", right: "拖进来 = 放进案头 · 拖出去 = 交给资源管理器、微信"};
+}
+function setDeskFilter(f) { state.deskFilter = f; render(); }
+function onPageSearch(v) { state.search = v; render(); if (document.getElementById("pagesearch")) { const el = document.getElementById("pagesearch"); el.focus(); el.setSelectionRange(v.length, v.length); } }
+function placeDesk(i) { const it = state.desk[i]; if (!it) return; it.placed = true; save(); toast("已放好：" + it.name); render(); }
+function removeDesk(i) { state.desk.splice(i, 1); save(); toast("已删除"); render(); }
+
+function pageWorkbench() {
+  let h = head("工作台", "今天的案序 —— 一张图看完你手上的项目");
+  h += "<div class=\"tiles\"><div class=\"tile\"><div class=\"num\">3</div><div class=\"lbl\">进行中的项目</div></div><div class=\"tile\"><div class=\"num\">4</div><div class=\"lbl\">未完成待办</div></div><div class=\"tile\"><div class=\"num\">18</div><div class=\"lbl\">知识库文档</div></div><div class=\"tile\"><div class=\"num\">2</div><div class=\"lbl\">待评审</div></div></div>";
+  h += "<div class=\"sectitle\">进行中的项目</div><div class=\"list\">" + PROJECTS.slice(0,3).map(function(p){
+    return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + esc(p.name) + "</span> <span class=\"meta\">" + esc(p.client) + " · " + esc(p.status) + "</span><div class=\"progress\"><i style=\"width:" + p.progress + "%\"></i></div></span><span class=\"tag\">" + p.progress + "%</span></div>";
+  }).join("") + "</div>";
+  return {html:h, keys:"<b>Ctrl+K</b> 搜索　 <b>Enter</b> 打开　 <b>G</b> 项目", right:""};
+}
+const PROJECTS = [
+  {name:"人民路改造", client:"住建局", status:"洽谈中", progress:42},
+  {name:"滨江公园", client:"园林局", status:"已成交", progress:70},
+  {name:"老城区排水", client:"水务局", status:"已暂停", progress:15},
+];
+function pageProjects() {
+  let h = head("项目", "全部项目 · 3 个", "<button class=\"pill soft\" onclick=\"newProject()\">＋ 新建项目</button>");
+  h += "<div class=\"list\">" + PROJECTS.map(function(p){
+    return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + esc(p.name) + "</span> <span class=\"meta\">" + esc(p.client) + "</span><div class=\"progress\"><i style=\"width:" + p.progress + "%\"></i></div></span><span class=\"tag\">" + esc(p.status) + "</span><span class=\"meta\">" + p.progress + "%</span></div>";
+  }).join("") + "</div>";
+  return {html:h, keys:"<b>Enter</b> 详情　 <b>N</b> 新建　 <b>P</b> 改进度", right:""};
+}
+function newProject() { toast("原型：这里接 anxu project add"); }
+function pageTodos() {
+  const open = state.todos.filter(function(t){ return !t.done; }).length;
+  let h = head("待办", "共 " + state.todos.length + " 条 · 未完成 " + open, "<button class=\"pill soft\" onclick=\"newTodo()\">＋ 新建待办</button>");
+  h += "<div class=\"list\">" + state.todos.map(function(t, i){
+    return "<div class=\"row " + (t.done ? "done" : "") + "\"><span class=\"check " + (t.done ? "done" : "") + "\" onclick=\"toggleTodo(" + i + ")\"></span><span class=\"grow\"><span class=\"t\">" + esc(t.title) + "</span> <span class=\"meta\">" + esc(t.project||"") + "</span></span></div>";
+  }).join("") + "</div>";
+  return {html:h, keys:"<b>空格</b> 完成　 <b>N</b> 新建　 <b>F</b> 筛选", right:""};
+}
+function toggleTodo(i) { state.todos[i].done = !state.todos[i].done; save(); render(); }
+function newTodo() { const v = prompt("新的待办："); if (v && v.trim()) { state.todos.unshift({title:v.trim(), project:"", done:false}); save(); render(); } }
+function pageKnowledge() {
+  let h = head("知识库", "文档树 · 18 篇文档", "<button class=\"pill soft\" onclick=\"toast(\'原型：这里接 anxu knowledge add\')\">＋ 新建文档</button>");
+  const docs = [["会议纪要","人民路改造 · 2026-12-18"],["预算表说明","滨江公园 · 2026-12-15"],["图审意见","人民路改造 · 2026-12-12"],["施工组织设计","滨江公园 · 2026-12-08"]];
+  h += "<div class=\"list\">" + docs.map(function(d){ return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + d[0] + "</span> <span class=\"meta\">" + d[1] + "</span></span></div>"; }).join("") + "</div>";
+  return {html:h, keys:"<b>Enter</b> 打开　 <b>N</b> 新建　 <b>/</b> 搜索", right:""};
+}
+function pageLibrary() {
+  let h = head("资料库", "标准 / 规范 / 模板", "<button class=\"pill soft\">＋ 新增条目</button>");
+  const rows = [["GB 50204-2015","混凝土结构工程施工质量验收规范","规范","现行"],["JGJ 59-2011","建筑施工安全检查标准","标准","现行"],["施工日志模板","内部模板","模板","现行"]];
+  h += "<div class=\"list\">" + rows.map(function(r){ return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + r[0] + "</span> <span class=\"meta\">" + r[1] + "</span></span><span class=\"tag\">" + r[2] + "</span><span class=\"tag\">" + r[3] + "</span></div>"; }).join("") + "</div>";
+  return {html:h, keys:"<b>Enter</b> 详情　 <b>N</b> 新增", right:""};
+}
+function pageContacts() {
+  let h = head("通讯录", "单位与联系人", "<button class=\"pill soft\">＋ 新增联系人</button>");
+  const rows = [["王工","住建局 · 项目科","138****0001"],["李工","园林局 · 建设科","139****0002"],["张总","滨江公园 · 施工方","137****0003"]];
+  h += "<div class=\"list\">" + rows.map(function(r){ return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + r[0] + "</span> <span class=\"meta\">" + r[1] + "</span></span><span class=\"meta\">" + r[2] + "</span></div>"; }).join("") + "</div>";
+  return {html:h, keys:"<b>Enter</b> 详情　 <b>N</b> 新增", right:""};
+}
+function pageReviews() {
+  let h = head("评审", "项目评审记录", "<button class=\"pill soft\">＋ 新增评审</button>");
+  const rows = [["人民路改造 · 局审","2026-12-18","已通过"],["滨江公园 · 部审","2026-12-10","有条件通过"],["老城区排水 · 局审","2026-12-02","待评审"]];
+  h += "<div class=\"list\">" + rows.map(function(r){ return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + r[0] + "</span> <span class=\"meta\">" + r[1] + "</span></span><span class=\"tag\">" + r[2] + "</span></div>"; }).join("") + "</div>";
+  return {html:h, keys:"<b>Enter</b> 详情　 <b>N</b> 新增", right:""};
+}
+function pageCanvas() {
+  let h = head("画布", "项目画布 · 卡片 / 连线 / 备注 / 时间线");
+  h += "<div class=\"cards\"><div class=\"card\"><h3>前期</h3><p>立项 · 可研 · 环评</p></div><div class=\"card\"><h3>设计</h3><p>方案 · 初设 · 施工图</p></div><div class=\"card\"><h3>施工</h3><p>进场 · 主体 · 验收</p></div></div>";
+  return {html:h, keys:"<b>N</b> 新建卡片　 <b>P</b> 切项目", right:""};
+}
+
+function pageNotes() {
+  let h = head("笔记", "随手记 · " + state.notes.length + " 条", "<button class=\"pill soft\" onclick=\"newNote()\">＋ 新建笔记</button>");
+  h += "<div class=\"cards\">" + state.notes.map(function(n, i){
+    return "<div class=\"note-card\" data-color=\"" + (n.color||"gray") + "\"><div>" + (n.pin ? "<span class=\"pin\">📌 置顶 </span>" : "") + esc(n.text) + "</div>" +
+      "<div class=\"muted\" style=\"font-size:12px;margin-top:8px\"><button onclick=\"cycleNote(" + i + ")\">换色</button> · <button onclick=\"pinNote(" + i + ")\">" + (n.pin ? "取消置顶" : "置顶") + "</button> · <button onclick=\"noteTodo(" + i + ")\">转待办</button> · <button onclick=\"delNote(" + i + ")\">删除</button></div></div>";
+  }).join("") + "</div>";
+  return {html:h, keys:"<b>N</b> 新建　 <b>P</b> 置顶　 <b>C</b> 换色　 <b>O</b> 转待办", right:""};
+}
+const COLORS = ["yellow","orange","pink","purple","blue","green","gray"];
+function newNote() { const v = prompt("记点什么："); if (v && v.trim()) { state.notes.unshift({text:v.trim(), color:"yellow", pin:false}); save(); render(); } }
+function cycleNote(i) { const n = state.notes[i]; n.color = COLORS[(COLORS.indexOf(n.color||"gray")+1)%COLORS.length]; save(); render(); }
+function pinNote(i) { state.notes[i].pin = !state.notes[i].pin; save(); render(); }
+function delNote(i) { state.notes.splice(i,1); save(); render(); }
+function noteTodo(i) { const n = state.notes[i]; state.todos.unshift({title:n.text.split("\n")[0], project:"", done:false}); state.notes.splice(i,1); save(); toast("已转成待办"); render(); }
+
+function pageMap() {
+  let h = head("地图", "按项目经纬度排序 · 不联网（本地坐标）");
+  const dots = [{name:"📍 滨江公园", lng:120.15, lat:30.25, addr:"滨江大道 88 号"},{name:"📍 人民路改造", lng:120.17, lat:30.27, addr:"人民路 12 号"},{name:"○ 老城区排水", lng:null, lat:null, addr:"未定位"}];
+  h += "<div class=\"list\">" + dots.map(function(d){ return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + d.name + "</span> <span class=\"meta\">" + d.addr + (d.lng ? " · " + d.lng.toFixed(3) + ", " + d.lat.toFixed(3) : "") + "</span></span>" + (d.lng ? "<button class=\"btn\" onclick=\"toast(\'已定位：滨江大道 88 号\')\">查看</button>" : "") + "</div>"; }).join("") + "</div>";
+  return {html:h, keys:"<b>Enter</b> 定位　 <b>G</b> 写坐标", right:""};
+}
+function pageAgent() {
+  let h = head("智能体", "内置 MCP 服务 · 让本机智能体读写你的案序数据", "<button class=\"pill soft\">● 服务未运行</button>");
+  h += "<div class=\"kv\"><dt>访问权限</dt><dd><span class=\"tag\">只读</span>（off / 只读 / 可读写）</dd><dt>运行状态</dt><dd>未运行</dd><dt>端口</dt><dd>37300</dd><dt>令牌</dt><dd>••••••••（按 K 换令牌）</dd><dt>客户端配置</dt><dd><code>http://127.0.0.1:37300/mcp</code></dd></div>";
+  h += "<div class=\"hintbox\" style=\"margin-top:16px\">在 TUI 的智能体页：<b>s</b> 启停 · <b>m</b> 切权限 · <b>k</b> 换令牌 · <b>c</b> 客户端配置</div>";
+  return {html:h, keys:"<b>S</b> 启停　 <b>M</b> 切权限　 <b>K</b> 换令牌　 <b>C</b> 客户端配置", right:""};
+}
+function pageSettings() {
+  let h = head("设置", "主题、侧边栏、备份");
+  h += "<div class=\"sectitle\">外观</div><div class=\"row\"><span class=\"grow\"><span class=\"t\">主题</span><span class=\"meta\"> 浅色 / 深色 / 跟随系统</span></span></div>";
+  h += "<div class=\"sectitle\">侧边栏</div>" + ["工作台","项目","待办","知识库","资料库","通讯录","评审","画布","笔记","案头","地图","智能体"].map(function(n){ return "<div class=\"row\"><span class=\"grow\"><span class=\"t\">" + n + "</span></span><span class=\"switch on\"><i></i></span></div>"; }).join("");
+  h += "<div class=\"sectitle\">数据</div><div class=\"row\"><span class=\"grow\"><span class=\"t\">备份</span><span class=\"meta\"> VACUUM INTO 备份到文件</span></span><button class=\"btn\" onclick=\"toast(\'原型：这里接 anxu settings backup\')\">立即备份</button></div>";
+  return {html:h, keys:"<b>Enter</b> 切换　 <b>Esc</b> 返回", right:""};
+}
+const PAGES = {workbench:pageWorkbench, projects:pageProjects, todos:pageTodos, knowledge:pageKnowledge, library:pageLibrary, contacts:pageContacts, reviews:pageReviews, canvas:pageCanvas, notes:pageNotes, desk:pageDesk, map:pageMap, agent:pageAgent, settings:pageSettings};
+
+function buildNav() {
+  const nav = document.getElementById("nav");
+  nav.innerHTML = NAV.map(function(n){
+    const active = state.page === n[0] ? " active" : "";
+    return "<button class=\"nav-item" + active + "\" data-go=\"" + n[0] + "\"><span class=\"ico\">" + IC[n[2]] + "</span><span>" + n[1] + "</span>" + (n[0]==="todos" && state.todos.filter(function(t){return !t.done}).length ? "<span class=\"badge\">" + state.todos.filter(function(t){return !t.done}).length + "</span>" : "") + "</button>";
+  }).join("");
+}
+function render() {
+  if (!PAGES[state.page]) state.page = "desk";
+  buildNav();
+  const out = PAGES[state.page]();
+  document.getElementById("page").innerHTML = out.html;
+  const f = document.getElementById("footer");
+  f.innerHTML = "<div class=\"keys\">" + out.keys + "</div><div class=\"right\">" + (out.right||"") + "</div>";
+  const tb = document.getElementById("themebtns");
+  Array.from(tb.children).forEach(function(b){ b.classList.toggle("on", b.dataset.theme === state.theme); });
+  if (state.page === "settings") { /* settings page could add */ }
+}
+state.theme = store.get("theme", "light");
+function applyTheme() {
+  let t = state.theme;
+  if (t === "system") t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+}
+document.addEventListener("click", function(e){
+  const goEl = e.target.closest("[data-go]");
+  if (goEl) { go(goEl.dataset.go); return; }
+  const th = e.target.closest("#themebtns [data-theme]");
+  if (th) { state.theme = th.dataset.theme; store.set("theme", state.theme); applyTheme(); render(); return; }
+});
+document.getElementById("sideSearch").addEventListener("click", function(){
+  var el = document.getElementById("pagesearch"); if (el) el.focus(); else { state.page="desk"; render(); }
+});
+window.addEventListener("keydown", function(e){
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="k") { e.preventDefault(); go("desk"); setTimeout(function(){ var el=document.getElementById("pagesearch"); if (el) el.focus(); },30); }
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="f") { e.preventDefault(); var el=document.getElementById("pagesearch"); if (el) el.focus(); }
+  if (e.key === "Escape") { var el=document.getElementById("pagesearch"); if (el) el.blur(); }
+});
+applyTheme();
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function(){ if (state.theme==="system") applyTheme(); });
+render();
+</script>
+</body>
+</html>
