@@ -7,7 +7,7 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
      │
      └─ anxu-core      领域模型 + SQLite 持久层（rusqlite, bundled）
             ├── models.rs     Project / Todo / KnowledgeDoc / Contact / LibraryItem / Review …
-            ├── db.rs         SCHEMA（28 张表）· open / open_in_memory · migrate
+            ├── db.rs         SCHEMA（36 张表）· open / open_in_memory · migrate
             ├── projects.rs   add · get · list · set_progress · set_status · soft_delete
             ├── todos.rs      add · get · list · set_done · pending_count
             ├── knowledge.rs  add · get · list · set_content · search
@@ -17,12 +17,15 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
             ├── people.rs · project_links.rs · versions.rs · library_types.rs
             ├── topics.rs · quick_notes.rs · schedule_links.rs
             ├── deliveries.rs · file_lists.rs · content.rs · version_groups.rs  (M1 新 17 张表)
+            ├── canvas.rs     canvas_colors / canvas_notes / canvas_cards / canvas_lines / canvas_times (M3)
+            ├── file_refs.rs · storage_locations.rs · desk.rs  (M3)
+            ├── attachments.rs  save_bytes · import_file · prune_attachments · image_thumbnail (M3)
             └── …
 ```
 
 ## 设计要点
 
-- **单一数据文件**：`anxu.db`（SQLite，WAL 模式，外键 ON）。表名/列名来自对案序 2.4.1 `projecthub.db` 的逆向（40 张表）；本重写目前实现了其中 28 张（M0 时 10 张，M1 新增 17 张，M2 新增 review_participants）。
+- **单一数据文件**：`anxu.db`（SQLite，WAL 模式，外键 ON）。表名/列名来自对案序 2.4.1 `projecthub.db` 的逆向（40 张表）；本重写目前实现了其中 36 张（M0 时 10 张，M1 新增 17 张，M2 新增 review_participants，M3 新增 8 张：画布 5 张 + file_refs / storage_locations / desk_items）。
 - **软删除**：`deleted_at`（TEXT，NULL = 未删除），与原版一致。
 - **ID**：UUID v4 文本。原版也是 TEXT 主键。
 - **时间**：ISO-8601 UTC 字符串 `YYYY-MM-DDTHH:MM:SSZ`，字段 `created_at` / `updated_at`。
@@ -43,11 +46,18 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
 | review_participants | 评审参与人 | review_id, contact_id, person_id, roles, note, sort_order |
 | version_groups | 版本组 | project_id, name |
 | app_settings | 设置 | key, value |
+| canvas_colors / canvas_notes | 画布节点颜色 / 备注 | project_id, node_key, color / note, mentions |
+| canvas_cards | 画布卡片 | project_id, content, color, anchor, dx, dy, width, ref_id, collapsed, kind, doc_id, todo_id, mentions |
+| canvas_lines | 画布连线 | project_id, source, target, label, arrow, color, label_at/dx/dy |
+| canvas_times | 画布时间线 | project_id, node_key, day, timeline, reason, ord, pin |
+| file_refs | 文件引用 | project_id, topic_id, path, name, is_dir, size, modified, file_id, fingerprint, note, sort_order, anchor |
+| storage_locations | 存储位置 | project_id, kind(local/s3/webdav), name, uri, config |
+| desk_items | 案头条目 | path, name, size, is_dir, source, source_label, linked, origin, freed, status, placed_to, placed_at, project_id, ref_project, note, group_id, received_at |
 
 完整字段见 `docs/SCHEMA.md`（原版 40 张表 DDL 摘要）与 `crates/anxu-core/src/db.rs` 的 `SCHEMA` 常量。
 
 ## 未实现（范围外）
 
-原版还有：Tauri UI 与 14 个路由、画布（canvas_*）、附件、局域网「附近同事」传输、云同步（/v1/sync/push|pull）、
+原版还有：Tauri UI 与 14 个路由、局域网「附近同事」传输、云同步（/v1/sync/push|pull）、
 内置 MCP 服务（端口 37300）、账号 + E2E 加密、免费版限额、自动更新等。
 本仓库只重写了**领域数据层 + 命令行**，其余在 `docs/DECISIONS.md` 标为 out of scope。

@@ -9,7 +9,7 @@ Consequences: 无 GUI、无同步/网络功能；后续可以在此之上加 Htt
 ## ADR-002: 数据层用 SQLite（rusqlite bundled）
 Status: accepted (2026-12-20)
 Context: 原版数据文件是 SQLite（sqlx），40 张表、63 个迁移；字段名是事实标准。
-Decision: rusqlite 0.37 + bundled SQLite；schema 用 `execute_batch` 建表（IF NOT EXISTS）。只建已实现的 28 张表（M0 10 张 + M1 17 张 + M2 review_participants）。
+Decision: rusqlite 0.37 + bundled SQLite；schema 用 `execute_batch` 建表（IF NOT EXISTS）。只建已实现的 36 张表（M0 10 张 + M1 17 张 + M2 review_participants + M3 8 张）。
 Consequences: 不需要 sqlx 的异步与编译期检查；单文件数据库方便分发。
 
 ## ADR-003: 沿用原版字段名、约束与软删除
@@ -40,3 +40,14 @@ Decision:
 - 资料库：`library list --type-id --status --category` 过滤；tags 要求 JSON 数组文本（``[...]``）。
 - 待办：`remind_ack`/`remind_snooze` 可写；`todo sub`/`children` 子待办；`todo ack`/`snooze` 提醒操作。
 Consequences: 新增 review_participants 表（40 张中已实现 28 张）；无 UI。
+
+## ADR-007: M3 画布与文件语义
+Status: accepted (2026-12-20)
+Context: M3 要把 40 张表里剩下的「画布 5 张 + file_refs + storage_locations + desk_items」建齐，并给附件与缩略图一个最小实现。
+Decision:
+- 画布五表：`canvas_colors` / `canvas_notes` 按 (project_id, node_key) upsert（node_key 如 `project:1`、`topic:2`）；`canvas_cards` 卡片的 color/anchor/dx/dy/width/collapsed/kind/ref_id/doc_id/todo_id/mentions 可改；`canvas_lines` source != target 且 arrow ∈ {end, both, none}；`canvas_times` 记 day/timeline/reason/ord/pin。
+- `file_refs`：带 is_dir/size/modified/file_id/fingerprint/note/sort_order/anchor 的路径引用；`storage_locations` 只接受 kind ∈ {local, s3, webdav}。
+- `desk_items`：source ∈ {drop, menu, paste, nearby, folder}，status ∈ {new, placed, archived, gone, dropped}；`place` 写 placed_to/placed_at/project_id，`archive` → archived，`desk summary` 按 placed_to 汇总 archived。
+- 附件与缩略图：`attachments::save_bytes` 按内容 sha256 前 16 位命名（幂等）、`import_file` 复制外部文件、`prune_attachments` 删除不在保留集里的文件、`image_thumbnail` 用 image crate 缩到长边 200px 的 PNG 缓存。
+- `file_lists` 补全：rename、by-anchor、cascade delete（删清单同时软删条目）、item set、count。
+Consequences: 40 张里 36 张已建（剩 local_state / sync_incoming / sync_outbox 属 M5 云同步）；新增 image crate 依赖（只开 png/jpeg 特性）。

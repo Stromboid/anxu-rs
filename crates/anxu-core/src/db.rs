@@ -359,6 +359,129 @@ CREATE TABLE IF NOT EXISTS file_list_items (
   updated_at TEXT NOT NULL,
   deleted_at TEXT
 );
+CREATE TABLE IF NOT EXISTS canvas_colors (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  node_key TEXT NOT NULL,
+  color TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS canvas_notes (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  node_key TEXT NOT NULL,
+  note TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  mentions TEXT
+);
+CREATE TABLE IF NOT EXISTS canvas_cards (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  content TEXT NOT NULL DEFAULT '',
+  color TEXT,
+  anchor TEXT,
+  dx REAL NOT NULL DEFAULT 0,
+  dy REAL NOT NULL DEFAULT 0,
+  width REAL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  ref_id TEXT,
+  collapsed INTEGER NOT NULL DEFAULT 0,
+  kind TEXT,
+  doc TEXT,
+  source TEXT,
+  snippet TEXT,
+  start REAL,
+  doc_id TEXT,
+  geo TEXT,
+  mentions TEXT,
+  todo_id TEXT
+);
+CREATE TABLE IF NOT EXISTS canvas_lines (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  source TEXT NOT NULL,
+  target TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  arrow TEXT NOT NULL DEFAULT 'end',
+  color TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  label_at REAL,
+  label_dx REAL,
+  label_dy REAL
+);
+CREATE TABLE IF NOT EXISTS canvas_times (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  node_key TEXT NOT NULL,
+  day TEXT,
+  timeline INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  reason TEXT,
+  ord REAL,
+  pin REAL
+);
+CREATE TABLE IF NOT EXISTS file_refs (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  topic_id TEXT REFERENCES topics(id),
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  is_dir INTEGER NOT NULL DEFAULT 0,
+  size INTEGER NOT NULL DEFAULT 0,
+  modified INTEGER,
+  file_id TEXT,
+  fingerprint TEXT,
+  note TEXT,
+  sort_order REAL NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  anchor TEXT
+);
+CREATE TABLE IF NOT EXISTS storage_locations (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  kind TEXT NOT NULL CHECK (kind IN ('local','s3','webdav')),
+  name TEXT NOT NULL,
+  uri TEXT NOT NULL,
+  config TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS desk_items (
+  id TEXT PRIMARY KEY,
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  size INTEGER,
+  is_dir INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL,
+  source_label TEXT,
+  linked INTEGER NOT NULL DEFAULT 0,
+  origin TEXT,
+  freed INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'new',
+  placed_to TEXT,
+  placed_at TEXT,
+  project_id TEXT,
+  ref_project TEXT,
+  note TEXT,
+  group_id TEXT,
+  received_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
 "#;
 
 /// M0 迁移：给 M0 之前创建的老库补上缺的列，并把 project_reviews.note 并入 opinion。

@@ -66,6 +66,8 @@
 
 ## M3 · 画布与文件（7 d）
 
+> 状态：**已完成**（M3.1–M3.5 全部落地，新增 8 张表 + attachments；`cargo test` 30 passed）。
+
 | # | 事项 | 表/命令 | 估时 |
 |---|---|---|---|
 | 3.1 | 画布五表：canvas_colors / canvas_notes / canvas_cards / canvas_lines / canvas_times | 5 张 | 2 d |
@@ -75,6 +77,8 @@
 | 3.5 | 案头 desk_* 基础（desk_items 的 list/place/archive） | CLI | 1 d |
 
 **退出标准**：40 张表里与文件无关的全部建表；`anxu` 能列出/放置案头条目。
+
+**完成情况**：3.1 `canvas.rs`（color/note upsert、card add/set/delete、line add/set/delete、time set/list）；3.2 `file_refs.rs` / `storage_locations.rs` / `desk.rs`；3.3 `attachments.rs`（save_bytes/import_file/prune_attachments/image_thumbnail，image crate，长边 200px PNG）；3.4 `file_lists` 补全（rename/by-anchor/cascade delete/item set/count）；3.5 `desk add|list|summary|place|archive|status|note|delete`。表覆盖 28 → 36/40（余 local_state / sync_incoming / sync_outbox 属 M5）。
 
 ## M4 · 界面（10 d）
 

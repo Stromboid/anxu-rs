@@ -28,16 +28,16 @@
 
 ## 2. 整块缺失的功能（原版有、重写没有）
 
-> 本节是 M0 之前（基线 `7d34a4f`）的快照。**M1 已补齐其中 17 张表**（people / project_members / project_contacts / project_library / version_members / knowledge_versions / library_types / topics / web_links / quick_notes / schedule_links / content_marks / content_receipts / deliveries / delivery_items / file_lists / file_list_items，含基础 CRUD 与 CLI）；**M2 已补 review_participants 表 + 文档树 / 版本 / 评审流转 / 资料库筛选 / 待办提醒（28/40 张表）**；其余仍待后续阶段。
+> 本节是 M0 之前（基线 `7d34a4f`）的快照。**M1 已补齐其中 17 张表**（people / project_members / project_contacts / project_library / version_members / knowledge_versions / library_types / topics / web_links / quick_notes / schedule_links / content_marks / content_receipts / deliveries / delivery_items / file_lists / file_list_items，含基础 CRUD 与 CLI）；**M2 已补 review_participants 表 + 文档树 / 版本 / 评审流转 / 资料库筛选 / 待办提醒（28/40 张表）**；**M3 已补画布 5 表 + file_refs / storage_locations / desk_items + 附件缩略图 + file_lists 补全（36/40 张表）**；其余仍待后续阶段。
 
 | 原版能力 | 证据 | 状态 |
 |---|---|---|
 | 14 个前端路由页面：`/` 工作台、`/map` 地图、`/desk` 案头、`/nearby` 附近同事、`/agent` 智能体、`/notes` 笔记、`/settings` 设置 等 | report §4.1 | 未实现 |
-| 画布：canvas_colors / canvas_notes / canvas_cards / canvas_lines / canvas_times（含节点、连线、节点批注、time line） | 40 表中 5 张画布表 | 未实现 |
+| 画布：canvas_colors / canvas_notes / canvas_cards / canvas_lines / canvas_times（含节点、连线、节点批注、time line） | 40 表中 5 张画布表 | M3 已实现（canvas.rs + CLI canvas） |
 | 版本组：version_groups / version_members / knowledge_versions | 只建了 version_groups 空表，**没有任何 CLI 命令** | 未实现 |
 | 表格类：people（人员）、project_members、project_contacts、project_library | 只有 organizations/contacts，人员关系表均无 | 未实现 |
-| 文件/附件：file_refs、file_lists、file_list_items、storage_locations、attachments、缩略图（image/pdf/docx/dwg）、fs_* 20 个命令 | report §4.2 文件系统组 | 未实现 |
-| 案头：desk_items + desk_* 14 个命令 | report §4.2 案头组 | 未实现 |
+| 文件/附件：file_refs、file_lists、file_list_items、storage_locations、attachments、缩略图（image/pdf/docx/dwg）、fs_* 20 个命令 | report §4.2 文件系统组 | M3 已实现表与图片缩略图（file_refs/storage_locations/attachments 模块 + CLI）；PDF/Office/DWG 缩略图与 fs_* 未实现 |
+| 案头：desk_items + desk_* 14 个命令 | report §4.2 案头组 | M3 已实现 desk_items 表 + add/list/summary/place/archive/status/note/delete；watch/move/recognize 等未完 |
 | 附近同事/局域网：nearby_* 15 个命令（身份密钥 32 字节、握手验证、数据校验） | report §4.2、§J | 未实现 |
 | 云同步：/v1/sync/push|pull、sync_outbox / sync_incoming（141 个触发器）、local_state | report §4.5、第二轮 D | 未实现 |
 | 账号 + E2E：PBKDF2-SHA256 600000 次 + AES-GCM、recovery、keyVersion | 第二轮 C | 未实现 |
@@ -45,7 +45,7 @@
 | 评审参与人 review_participants、评审日期/地点/意见 | project_reviews 只写 level/status | M2 已实现（review status + participant，28 张表） |
 | 免费版限额（projects 5…）/付费/试用/兑换码 | 第二轮 F | 未实现 |
 | 自动更新（updater / minisign）/托盘 / 快捷键 / 自启 / 窗口状态 | report §4.2 | 未实现 |
-| topics、web_links、deliveries、delivery_items、quick_notes、schedule_links、content_marks、content_receipts、file_lists、canvas_* 等 30 张表 | projecthub-copy.db 实测 40 表 | 未实现 |
+| topics、web_links、deliveries、delivery_items、quick_notes、schedule_links、content_marks、content_receipts、file_lists、canvas_* 等 30 张表 | projecthub-copy.db 实测 40 表 | M1–M3 已全部建表（36/40）；余 local_state / sync_incoming / sync_outbox 属 M5 |
 | 备份/恢复（backups、data_backups 等）、db_repair、导入导出 | report §4.2 数据/备份组 | 未实现 |
 | 知识库打印（kb_print_*）、图片/Office 缩略图 | report §4.2 | 未实现 |
 

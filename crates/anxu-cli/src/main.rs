@@ -95,6 +95,305 @@ enum Cmd {
         #[command(subcommand)]
         cmd: VersionCmd,
     },
+    /// 画布（M3）：颜色 / 备注 / 卡片 / 连线 / 时间线
+    Canvas {
+        #[command(subcommand)]
+        cmd: CanvasCmd,
+    },
+    /// 文件引用（M3）
+    Fileref {
+        #[command(subcommand)]
+        cmd: FilerefCmd,
+    },
+    /// 存储位置（M3）
+    Storage {
+        #[command(subcommand)]
+        cmd: StorageCmd,
+    },
+    /// 案头（M3）
+    Desk {
+        #[command(subcommand)]
+        cmd: DeskCmd,
+    },
+    /// 附件与缩略图（M3）
+    Attach {
+        #[command(subcommand)]
+        cmd: AttachCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum AttachCmd {
+    /// 把文件导入附件目录（attachments/），返回文件名
+    Import {
+        file: String,
+        #[arg(long, default_value = "attachments")]
+        dir: String,
+    },
+    /// 把一段文本存成附件
+    Save {
+        text: String,
+        #[arg(long, default_value = "txt")]
+        ext: String,
+        #[arg(long, default_value = "attachments")]
+        dir: String,
+    },
+    /// 清理：删掉不在 --keep 列表里的附件文件
+    Prune {
+        #[arg(long, default_value = "attachments")]
+        dir: String,
+        /// 仍然被引用的文件名（可多次传）
+        #[arg(long = "keep")]
+        keep: Vec<String>,
+    },
+    /// 生成图片缩略图（长边 ≤ 200px PNG）
+    Thumb {
+        file: String,
+        #[arg(long, default_value = "attachments/thumbs")]
+        dir: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum FilerefCmd {
+    Add {
+        project: String,
+        path: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        is_dir: bool,
+        #[arg(long)]
+        topic: Option<String>,
+        #[arg(long)]
+        anchor: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    /// 按 topic 过滤
+    InTopic {
+        topic: String,
+    },
+    Set {
+        id: String,
+        #[arg(long)]
+        topic: Option<String>,
+        #[arg(long)]
+        path: Option<String>,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+        #[arg(long)]
+        anchor: Option<String>,
+        #[arg(long)]
+        sort_order: Option<f64>,
+    },
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum StorageCmd {
+    Add {
+        project: String,
+        #[arg(long, default_value = "local")]
+        kind: String,
+        name: String,
+        uri: String,
+        #[arg(long)]
+        config: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    Set {
+        id: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        uri: Option<String>,
+        #[arg(long)]
+        config: Option<String>,
+    },
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum DeskCmd {
+    /// 收一个条目进案头
+    Add {
+        path: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        size: Option<i64>,
+        #[arg(long)]
+        is_dir: bool,
+        #[arg(long, default_value = "drop")]
+        source: String,
+        #[arg(long)]
+        source_label: Option<String>,
+        #[arg(long)]
+        linked: bool,
+    },
+    /// 列案头条目（可按 status）
+    List {
+        #[arg(long)]
+        status: Option<String>,
+    },
+    /// 案头汇总（按 placed_to 统计 archived）
+    Summary,
+    /// 放好：--to 去处文字（placed_to），--project 项目 id
+    Place {
+        id: String,
+        #[arg(long = "to")]
+        to: String,
+        #[arg(long)]
+        project: Option<String>,
+        #[arg(long)]
+        ref_project: Option<String>,
+    },
+    /// 归档（status → archived）
+    Archive {
+        id: String,
+    },
+    /// 改状态（new/placed/archived/gone/dropped）
+    Status {
+        id: String,
+        status: String,
+    },
+    Note {
+        id: String,
+        note: String,
+    },
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum CanvasCmd {
+    /// 给画布节点设颜色（upsert）。node_key 如 project:<id> / topic:<id> / card:<id>
+    Color {
+        project: String,
+        node_key: String,
+        color: String,
+    },
+    /// 列项目画布的颜色
+    Colors { project: String },
+    /// 给节点写备注（upsert）
+    Note {
+        project: String,
+        node_key: String,
+        #[arg(long)]
+        text: String,
+        #[arg(long)]
+        mentions: Option<String>,
+    },
+    /// 列项目画布的备注
+    Notes { project: String },
+    /// 画布卡片
+    Card {
+        #[command(subcommand)]
+        cmd: CanvasCardCmd,
+    },
+    /// 画布连线
+    Line {
+        #[command(subcommand)]
+        cmd: CanvasLineCmd,
+    },
+    /// 画布节点时间 / 置顶 / 排序
+    Time {
+        project: String,
+        node_key: String,
+        #[arg(long)]
+        day: Option<String>,
+        #[arg(long)]
+        timeline: Option<bool>,
+        #[arg(long)]
+        reason: Option<String>,
+        #[arg(long)]
+        ord: Option<f64>,
+        #[arg(long)]
+        pin: Option<f64>,
+    },
+    /// 列项目画布的时间线设置
+    Times { project: String },
+}
+
+#[derive(Subcommand)]
+enum CanvasCardCmd {
+    Add {
+        project: String,
+        content: String,
+    },
+    List {
+        project: String,
+    },
+    /// 改卡片字段（只改传了的）
+    Set {
+        id: String,
+        #[arg(long)]
+        content: Option<String>,
+        #[arg(long)]
+        color: Option<String>,
+        #[arg(long)]
+        anchor: Option<String>,
+        #[arg(long)]
+        dx: Option<f64>,
+        #[arg(long)]
+        dy: Option<f64>,
+        #[arg(long)]
+        width: Option<f64>,
+        #[arg(long)]
+        collapsed: Option<bool>,
+        #[arg(long)]
+        kind: Option<String>,
+        #[arg(long)]
+        ref_id: Option<String>,
+        #[arg(long)]
+        doc_id: Option<String>,
+        #[arg(long)]
+        todo_id: Option<String>,
+    },
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum CanvasLineCmd {
+    Add {
+        project: String,
+        source: String,
+        target: String,
+        #[arg(long)]
+        label: Option<String>,
+        #[arg(long)]
+        arrow: Option<String>,
+        #[arg(long)]
+        color: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    Set {
+        id: String,
+        #[arg(long)]
+        label: Option<String>,
+        #[arg(long)]
+        arrow: Option<String>,
+        #[arg(long)]
+        color: Option<String>,
+    },
+    Delete {
+        id: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -640,6 +939,16 @@ enum FilelistCmd {
     List {
         project: String,
     },
+    /// M3.4: 按 anchor 查清单
+    ByAnchor {
+        anchor: String,
+    },
+    /// M3.4: 改名
+    Rename {
+        id: String,
+        name: String,
+    },
+    /// M3.4: 删清单（连同条目）
     Delete {
         id: String,
     },
@@ -659,6 +968,18 @@ enum FilelistItemCmd {
         name: String,
     },
     List {
+        list: String,
+    },
+    /// M3.4: 改条目 path / name
+    Set {
+        id: String,
+        #[arg(long)]
+        path: Option<String>,
+        #[arg(long)]
+        name: Option<String>,
+    },
+    /// M3.4: 条目数
+    Count {
         list: String,
     },
     Delete {
@@ -1476,8 +1797,17 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     println!("{}\t{}\t{}", f.id, f.name, f.anchor);
                 }
             }
+            FilelistCmd::ByAnchor { anchor } => {
+                for f in anxu_core::file_lists::list_file_lists_by_anchor(conn, &anchor)? {
+                    println!("{}\t{}\t{}", f.id, f.name, f.anchor);
+                }
+            }
+            FilelistCmd::Rename { id, name } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::file_lists::rename_file_list(conn, &id, &name)?)?
+            ),
             FilelistCmd::Delete { id } => {
-                anxu_core::file_lists::delete_file_list(conn, &id)?;
+                anxu_core::file_lists::delete_file_list_cascade(conn, &id)?;
                 println!("deleted {id}");
             }
             FilelistCmd::Item { cmd } => match cmd {
@@ -1496,6 +1826,21 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     for i in anxu_core::file_lists::list_file_list_items(conn, &list)? {
                         println!("{}\t{}\t{}", i.id, i.name, i.path);
                     }
+                }
+                FilelistItemCmd::Set { id, path, name } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::file_lists::set_file_list_item_fields(
+                        conn,
+                        &id,
+                        path.as_deref(),
+                        name.as_deref()
+                    )?)?
+                ),
+                FilelistItemCmd::Count { list } => {
+                    println!(
+                        "{}",
+                        anxu_core::file_lists::count_file_list_items(conn, &list)?
+                    );
                 }
                 FilelistItemCmd::Delete { id } => {
                     anxu_core::file_lists::delete_file_list_item(conn, &id)?;
@@ -1629,6 +1974,393 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     println!("deleted {id}");
                 }
             },
+        },
+        Cmd::Canvas { cmd } => match cmd {
+            CanvasCmd::Color {
+                project,
+                node_key,
+                color,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::canvas::set_color(
+                    conn, &project, &node_key, &color
+                )?)?
+            ),
+            CanvasCmd::Colors { project } => {
+                for c in anxu_core::canvas::list_colors(conn, &project)? {
+                    println!("{}\t{}\t{}", c.id, c.node_key, c.color);
+                }
+            }
+            CanvasCmd::Note {
+                project,
+                node_key,
+                text,
+                mentions,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::canvas::set_note(
+                    conn,
+                    &project,
+                    &node_key,
+                    &text,
+                    mentions.as_deref()
+                )?)?
+            ),
+            CanvasCmd::Notes { project } => {
+                for n in anxu_core::canvas::list_notes(conn, &project)? {
+                    println!("{}\t{}\t{}", n.id, n.node_key, n.note);
+                }
+            }
+            CanvasCmd::Card { cmd } => match cmd {
+                CanvasCardCmd::Add { project, content } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::canvas::add_card(conn, &project, &content)?)?
+                ),
+                CanvasCardCmd::List { project } => {
+                    for c in anxu_core::canvas::list_cards(conn, &project)? {
+                        println!("{}\t{}\t{}", c.id, c.kind.unwrap_or_default(), c.content);
+                    }
+                }
+                CanvasCardCmd::Set {
+                    id,
+                    content,
+                    color,
+                    anchor,
+                    dx,
+                    dy,
+                    width,
+                    collapsed,
+                    kind,
+                    ref_id,
+                    doc_id,
+                    todo_id,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::canvas::set_card_fields(
+                        conn,
+                        &id,
+                        &anxu_core::canvas::CardPatch {
+                            content,
+                            color,
+                            anchor,
+                            dx,
+                            dy,
+                            width,
+                            collapsed,
+                            kind,
+                            ref_id,
+                            doc_id,
+                            todo_id,
+                            mentions: None,
+                        }
+                    )?)?
+                ),
+                CanvasCardCmd::Delete { id } => {
+                    anxu_core::canvas::delete_card(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
+            CanvasCmd::Line { cmd } => match cmd {
+                CanvasLineCmd::Add {
+                    project,
+                    source,
+                    target,
+                    label,
+                    arrow,
+                    color,
+                } => {
+                    let l = anxu_core::canvas::add_line(
+                        conn,
+                        &project,
+                        &source,
+                        &target,
+                        label.as_deref(),
+                        arrow.as_deref(),
+                    )?;
+                    let l = if color.is_some() {
+                        anxu_core::canvas::set_line_fields(
+                            conn,
+                            &l.id,
+                            None,
+                            None,
+                            color.as_deref(),
+                        )?
+                    } else {
+                        l
+                    };
+                    println!("{}", serde_json::to_string(&l)?);
+                }
+                CanvasLineCmd::List { project } => {
+                    for l in anxu_core::canvas::list_lines(conn, &project)? {
+                        println!("{}\t{}\t{}\t{}", l.id, l.source, l.target, l.label);
+                    }
+                }
+                CanvasLineCmd::Set {
+                    id,
+                    label,
+                    arrow,
+                    color,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::canvas::set_line_fields(
+                        conn,
+                        &id,
+                        label.as_deref(),
+                        arrow.as_deref(),
+                        color.as_deref()
+                    )?)?
+                ),
+                CanvasLineCmd::Delete { id } => {
+                    anxu_core::canvas::delete_line(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
+            CanvasCmd::Time {
+                project,
+                node_key,
+                day,
+                timeline,
+                reason,
+                ord,
+                pin,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::canvas::set_time(
+                    conn,
+                    &project,
+                    &node_key,
+                    day.as_deref(),
+                    timeline,
+                    reason.as_deref(),
+                    ord,
+                    pin
+                )?)?
+            ),
+            CanvasCmd::Times { project } => {
+                for t in anxu_core::canvas::list_times(conn, &project)? {
+                    println!(
+                        "{}\t{}\t{}\t{}",
+                        t.id,
+                        t.node_key,
+                        t.day.unwrap_or_default(),
+                        t.timeline
+                    );
+                }
+            }
+        },
+        Cmd::Fileref { cmd } => match cmd {
+            FilerefCmd::Add {
+                project,
+                path,
+                name,
+                is_dir,
+                topic,
+                anchor,
+            } => {
+                let n = name.unwrap_or_else(|| {
+                    path.rsplit(['/', '\\']).next().unwrap_or(&path).to_string()
+                });
+                println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::file_refs::add_file_ref(
+                        conn,
+                        &project,
+                        &path,
+                        &n,
+                        is_dir,
+                        topic.as_deref(),
+                        anchor.as_deref()
+                    )?)?
+                )
+            }
+            FilerefCmd::List { project } => {
+                for f in anxu_core::file_refs::list_file_refs(conn, &project)? {
+                    println!(
+                        "{}\t{}\t{}\t{}",
+                        f.id,
+                        f.name,
+                        f.path,
+                        if f.is_dir { "dir" } else { "file" }
+                    );
+                }
+            }
+            FilerefCmd::InTopic { topic } => {
+                for f in anxu_core::file_refs::list_file_refs_in_topic(conn, &topic)? {
+                    println!("{}\t{}\t{}", f.id, f.name, f.path);
+                }
+            }
+            FilerefCmd::Set {
+                id,
+                topic,
+                path,
+                name,
+                note,
+                anchor,
+                sort_order,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::file_refs::set_file_ref_fields(
+                    conn,
+                    &id,
+                    &anxu_core::file_refs::FileRefPatch {
+                        topic_id: topic,
+                        path,
+                        name,
+                        note,
+                        anchor,
+                        sort_order,
+                        ..Default::default()
+                    }
+                )?)?
+            ),
+            FilerefCmd::Delete { id } => {
+                anxu_core::file_refs::delete_file_ref(conn, &id)?;
+                println!("deleted {id}");
+            }
+        },
+        Cmd::Storage { cmd } => match cmd {
+            StorageCmd::Add {
+                project,
+                kind,
+                name,
+                uri,
+                config,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::storage_locations::add_storage_location(
+                    conn,
+                    &project,
+                    &kind,
+                    &name,
+                    &uri,
+                    config.as_deref()
+                )?)?
+            ),
+            StorageCmd::List { project } => {
+                for s in anxu_core::storage_locations::list_storage_locations(conn, &project)? {
+                    println!("{}\t{}\t{}\t{}\t{}", s.id, s.kind, s.name, s.uri, s.id);
+                }
+            }
+            StorageCmd::Set {
+                id,
+                name,
+                uri,
+                config,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::storage_locations::set_storage_location_fields(
+                    conn,
+                    &id,
+                    name.as_deref(),
+                    uri.as_deref(),
+                    config.as_deref()
+                )?)?
+            ),
+            StorageCmd::Delete { id } => {
+                anxu_core::storage_locations::delete_storage_location(conn, &id)?;
+                println!("deleted {id}");
+            }
+        },
+        Cmd::Desk { cmd } => match cmd {
+            DeskCmd::Add {
+                path,
+                name,
+                size,
+                is_dir,
+                source,
+                source_label,
+                linked,
+            } => {
+                let n = name.unwrap_or_else(|| {
+                    path.rsplit(['/', '\\']).next().unwrap_or(&path).to_string()
+                });
+                println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::desk::add_desk_item(
+                        conn,
+                        &path,
+                        &n,
+                        size,
+                        is_dir,
+                        &source,
+                        source_label.as_deref(),
+                        linked
+                    )?)?
+                )
+            }
+            DeskCmd::List { status } => {
+                for d in anxu_core::desk::list_desk_items(conn, status.as_deref())? {
+                    println!("{}\t{}\t{}\t{}", d.id, d.status, d.name, d.path);
+                }
+            }
+            DeskCmd::Summary => {
+                for (to, count, bytes) in anxu_core::desk::desk_summary(conn)? {
+                    println!("{}\t{}\t{}", to, count, bytes);
+                }
+                println!("pending\t{}", anxu_core::desk::desk_pending_count(conn)?);
+            }
+            DeskCmd::Place {
+                id,
+                to,
+                project,
+                ref_project,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::desk::place_desk_item(
+                    conn,
+                    &id,
+                    &to,
+                    project.as_deref(),
+                    ref_project.as_deref()
+                )?)?
+            ),
+            DeskCmd::Archive { id } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::desk::archive_desk_item(conn, &id)?)?
+            ),
+            DeskCmd::Status { id, status } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::desk::set_desk_status(conn, &id, &status)?)?
+            ),
+            DeskCmd::Note { id, note } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::desk::set_desk_note(conn, &id, &note)?)?
+            ),
+            DeskCmd::Delete { id } => {
+                anxu_core::desk::delete_desk_item(conn, &id)?;
+                println!("deleted {id}");
+            }
+        },
+        Cmd::Attach { cmd } => match cmd {
+            AttachCmd::Import { file, dir } => {
+                let name = anxu_core::attachments::import_file(
+                    std::path::Path::new(&dir),
+                    std::path::Path::new(&file),
+                )?;
+                println!("{name}");
+            }
+            AttachCmd::Save { text, ext, dir } => {
+                let name = anxu_core::attachments::save_bytes(
+                    std::path::Path::new(&dir),
+                    text.as_bytes(),
+                    Some(&ext),
+                )?;
+                println!("{name}");
+            }
+            AttachCmd::Prune { dir, keep } => {
+                let removed =
+                    anxu_core::attachments::prune_attachments(std::path::Path::new(&dir), &keep)?;
+                for r in removed {
+                    println!("removed {r}");
+                }
+            }
+            AttachCmd::Thumb { file, dir } => {
+                let p = anxu_core::attachments::image_thumbnail(
+                    std::path::Path::new(&file),
+                    std::path::Path::new(&dir),
+                )?;
+                println!("{}", p.display());
+            }
         },
     }
     Ok(())

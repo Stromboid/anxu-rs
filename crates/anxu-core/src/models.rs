@@ -372,3 +372,144 @@ pub struct FileListItem {
     pub created_at: String,
     pub updated_at: String,
 }
+
+// -------- M3: 画布与文件 --------
+
+/// M3.1: 画布节点颜色 canvas_colors（node_key 为节点 id / 路径）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CanvasColor {
+    pub id: String,
+    pub project_id: String,
+    pub node_key: String,
+    pub color: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// M3.1: 画布节点备注 canvas_notes。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CanvasNote {
+    pub id: String,
+    pub project_id: String,
+    pub node_key: String,
+    pub note: String,
+    pub mentions: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// M3.1: 画布卡片 canvas_cards（文字卡片 / 文件卡片 / 待办卡片…）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CanvasCard {
+    pub id: String,
+    pub project_id: String,
+    pub content: String,
+    pub color: Option<String>,
+    pub anchor: Option<String>,
+    pub dx: f64,
+    pub dy: f64,
+    pub width: Option<f64>,
+    pub ref_id: Option<String>,
+    pub collapsed: bool,
+    pub kind: Option<String>,
+    pub doc: Option<String>,
+    pub source: Option<String>,
+    pub snippet: Option<String>,
+    pub start: Option<f64>,
+    pub doc_id: Option<String>,
+    pub geo: Option<String>,
+    pub mentions: Option<String>,
+    pub todo_id: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// M3.1: 画布连线 canvas_lines（source → target 节点）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CanvasLine {
+    pub id: String,
+    pub project_id: String,
+    pub source: String,
+    pub target: String,
+    pub label: String,
+    pub arrow: String,
+    pub color: Option<String>,
+    pub label_at: Option<f64>,
+    pub label_dx: Option<f64>,
+    pub label_dy: Option<f64>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// M3.1: 画布节点的日期 / 时间线 / 排序 / 置顶 canvas_times。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CanvasTime {
+    pub id: String,
+    pub project_id: String,
+    pub node_key: String,
+    pub day: Option<String>,
+    pub timeline: bool,
+    pub reason: Option<String>,
+    pub ord: Option<f64>,
+    pub pin: Option<f64>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// M3.2: 文件引用 file_refs（项目里引用到的文件/文件夹）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FileRef {
+    pub id: String,
+    pub project_id: String,
+    pub topic_id: Option<String>,
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+    pub size: i64,
+    pub modified: Option<i64>,
+    pub file_id: Option<String>,
+    pub fingerprint: Option<String>,
+    pub note: Option<String>,
+    pub sort_order: f64,
+    pub anchor: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// M3.2: 存储位置 storage_locations（local / s3 / webdav）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StorageLocation {
+    pub id: String,
+    pub project_id: String,
+    pub kind: String,
+    pub name: String,
+    pub uri: String,
+    pub config: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// M3.2: 案头条目 desk_items。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeskItem {
+    pub id: String,
+    pub path: String,
+    pub name: String,
+    pub size: Option<i64>,
+    pub is_dir: bool,
+    pub source: String,
+    pub source_label: Option<String>,
+    pub linked: bool,
+    pub origin: Option<String>,
+    pub freed: i64,
+    pub status: String,
+    pub placed_to: Option<String>,
+    pub placed_at: Option<String>,
+    pub project_id: Option<String>,
+    pub ref_project: Option<String>,
+    pub note: Option<String>,
+    pub group_id: Option<String>,
+    pub received_at: String,
+    pub created_at: String,
+    pub updated_at: String,
+}

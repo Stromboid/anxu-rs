@@ -13,6 +13,9 @@
 - **通讯录**：单位（organizations）+ 联系人（contacts）
 - **资料库**：标准/规范条目（编号、类别、状态）
 - **评审**：项目评审记录（局审 / 部审 …）、状态流转（pending→passed/conditional/failed）、评审参与人
+- **画布**：节点颜色 / 备注、卡片、连线、节点时间线与置顶（canvas_colors · canvas_notes · canvas_cards · canvas_lines · canvas_times）
+- **文件**：file_refs 文件引用、storage_locations 存储位置、附件与缩略图（attachments/、200px PNG）、file_lists 文件清单
+- **案头**：desk_items 收件 → 放好（place）→ 归档（archive）
 - **SQLite 数据文件**：沿用案序 `projecthub.db` 的字段名与约束（`anxu.db`）
 
 ## 安装
@@ -97,6 +100,27 @@ anxu --db anxu.db todo sub <PARENT_TODO_ID> "子待办"
 anxu --db anxu.db todo children <PARENT_TODO_ID>
 anxu --db anxu.db todo ack <TODO_ID>
 anxu --db anxu.db todo snooze <TODO_ID> 2026-08-01T09:00:00Z
+
+# M3 画布与文件
+anxu --db anxu.db canvas color <PROJECT_ID> project:1 '#ff0000'      # 节点颜色（upsert）
+anxu --db anxu.db canvas note <PROJECT_ID> project:1 --text '节点备注'
+anxu --db anxu.db canvas card add <PROJECT_ID> '文字卡片'
+anxu --db anxu.db canvas card set <CARD_ID> --kind text --collapsed true --anchor project:1 --dx 10
+anxu --db anxu.db canvas line add <PROJECT_ID> project:1 topic:2 --label 依赖 --arrow end
+anxu --db anxu.db canvas time <PROJECT_ID> project:1 --day 2026-07-01 --timeline true --pin 1
+anxu --db anxu.db fileref add <PROJECT_ID> D:/proj/a.dwg --topic <TOPIC_ID>
+anxu --db anxu.db storage add <PROJECT_ID> --kind local 本地 file:///D:/proj
+anxu --db anxu.db attach import ./x.png --dir attachments
+anxu --db anxu.db attach thumb ./x.png --dir attachments/thumbs
+anxu --db anxu.db attach prune --dir attachments --keep <FILE_NAME>
+anxu --db anxu.db filelist rename <LIST_ID> 新名字
+anxu --db anxu.db filelist by-anchor <ANCHOR>
+anxu --db anxu.db filelist item count <LIST_ID>
+anxu --db anxu.db desk add D:/desk/x.pdf --size 1024 --source drop
+anxu --db anxu.db desk list --status new
+anxu --db anxu.db desk place <DESK_ID> --to '滨江新区控规 › 02 基础资料' --project <PROJECT_ID>
+anxu --db anxu.db desk archive <DESK_ID>
+anxu --db anxu.db desk summary
 ```
 
 ## 目录
@@ -120,7 +144,7 @@ cargo clippy --all-targets -- -D warnings
 | 原版 案序 2.4.1 | 本重写 |
 |---|---|
 | Tauri 2 + React 前端 | 暂无 GUI（纯 Rust CLI） |
-| 40 张表 / 63 个迁移 | 28 张表（M0 10 张 + M1 17 张 + M2 1 张） |
+| 40 张表 / 63 个迁移 | 36 张表（M0 10 张 + M1 17 张 + M2 1 张 + M3 8 张） |
 | 111 个 Tauri 命令 | `anxu` 子命令（见 `anxu --help`） |
 | 云同步 / MCP / 局域网 / 评审画布 | 未实现（见 `docs/DECISIONS.md`） |
 

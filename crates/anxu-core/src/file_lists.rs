@@ -107,3 +107,67 @@ pub fn delete_file_list_item(conn: &Connection, id: &str) -> Result<()> {
     )?;
     Ok(())
 }
+// -------- M3.4: 文件列表补全 --------
+
+/// 改名。
+pub fn rename_file_list(conn: &Connection, id: &str, name: &str) -> Result<FileList> {
+    get_file_list(conn, id)?;
+    conn.execute(
+        "UPDATE file_lists SET name=?1, updated_at=?2 WHERE id=?3",
+        params![name, now(), id],
+    )?;
+    get_file_list(conn, id)
+}
+
+/// 按 anchor 查文件列表（同一个 anchor —— 如某个节点 —— 可以有多张清单）。
+pub fn list_file_lists_by_anchor(conn: &Connection, anchor: &str) -> Result<Vec<FileList>> {
+    let mut st = conn.prepare(&format!(
+        "SELECT {FL_COLS} FROM file_lists WHERE anchor=?1 AND deleted_at IS NULL ORDER BY created_at"
+    ))?;
+    let rows = st.query_map([anchor], row_to_fl)?;
+    Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+}
+
+/// 删清单时一并软删它的条目（与原版 xS 一致）。
+pub fn delete_file_list_cascade(conn: &Connection, id: &str) -> Result<()> {
+    let t = now();
+    conn.execute(
+        "UPDATE file_lists SET deleted_at=?2, updated_at=?2 WHERE id=?1",
+        params![id, t],
+    )?;
+    conn.execute(
+        "UPDATE file_list_items SET deleted_at=?2, updated_at=?2 WHERE list_id=?1 AND deleted_at IS NULL",
+        params![id, t],
+    )?;
+    Ok(())
+}
+
+/// 改条目名 / 路径。
+pub fn set_file_list_item_fields(
+    conn: &Connection,
+    id: &str,
+    path: Option<&str>,
+    name: Option<&str>,
+) -> Result<FileListItem> {
+    let cur = get_file_list_item(conn, id)?;
+    conn.execute(
+        "UPDATE file_list_items SET path=?1, name=?2, updated_at=?3 WHERE id=?4",
+        params![
+            path.unwrap_or(&cur.path),
+            name.unwrap_or(&cur.name),
+            now(),
+            id
+        ],
+    )?;
+    get_file_list_item(conn, id)
+}
+
+/// 清单条目数。
+pub fn count_file_list_items(conn: &Connection, list_id: &str) -> Result<i64> {
+    let n: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM file_list_items WHERE list_id=?1 AND deleted_at IS NULL",
+        [list_id],
+        |r| r.get(0),
+    )?;
+    Ok(n)
+}

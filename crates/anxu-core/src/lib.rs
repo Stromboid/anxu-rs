@@ -4,12 +4,16 @@
 //!
 //! 领域模型与表结构对齐原版的 `projecthub.db`（见 `docs/SCHEMA.md`）。
 
+pub mod attachments;
+pub mod canvas;
 pub mod contacts;
 pub mod content;
 pub mod db;
 pub mod deliveries;
+pub mod desk;
 pub mod error;
 pub mod file_lists;
+pub mod file_refs;
 pub mod knowledge;
 pub mod library;
 pub mod library_types;
@@ -20,6 +24,7 @@ pub mod projects;
 pub mod quick_notes;
 pub mod reviews;
 pub mod schedule_links;
+pub mod storage_locations;
 pub mod todos;
 pub mod topics;
 pub mod version_groups;
@@ -403,8 +408,8 @@ mod tests {
         }
         assert_eq!(
             names.len(),
-            28,
-            "10 原有 + 17 (M1) + 1 (M2 review_participants)"
+            36,
+            "10 原有 + 17 (M1) + 1 (M2 review_participants) + 8 (M3)"
         );
     }
 
@@ -739,5 +744,275 @@ mod tests {
         assert!(acked.remind_ack.is_some());
         let sn = todos::snooze_remind(&c, &t.id, "2026-08-01T09:00:00Z").unwrap();
         assert_eq!(sn.remind_snooze.as_deref(), Some("2026-08-01T09:00:00Z"));
+    }
+
+    // -------- M3: 画布与文件 --------
+
+    #[test]
+    fn m3_canvas_colors_notes_cards_lines_times() {
+        let c = db::open_in_memory().unwrap();
+        let p = projects::add(&c, "画布项目", None, None).unwrap();
+        // canvas_colors: upsert 同一个 node_key
+        let col = canvas::set_color(&c, &p.id, "project:1", "#ff0000").unwrap();
+        assert_eq!(col.color, "#ff0000");
+        let col2 = canvas::set_color(&c, &p.id, "project:1", "#00ff00").unwrap();
+        assert_eq!(col2.id, col.id);
+        assert_eq!(col2.color, "#00ff00");
+        assert_eq!(canvas::list_colors(&c, &p.id).unwrap().len(), 1);
+        assert_eq!(
+            canvas::color_of(&c, &p.id, "project:1")
+                .unwrap()
+                .unwrap()
+                .color,
+            "#00ff00"
+        );
+        assert!(canvas::set_color(&c, &p.id, "project:1", "  ").is_err());
+        // canvas_notes
+        let n = canvas::set_note(
+            &c,
+            &p.id,
+            "project:1",
+            "这个文件夹是怎么来的",
+            Some(r#"["p1"]"#),
+        )
+        .unwrap();
+        assert_eq!(n.note, "这个文件夹是怎么来的");
+        assert_eq!(canvas::list_notes(&c, &p.id).unwrap().len(), 1);
+        // canvas_cards
+        let card = canvas::add_card(&c, &p.id, "文字卡片").unwrap();
+        assert_eq!(card.content, "文字卡片");
+        let patched = canvas::set_card_fields(
+            &c,
+            &card.id,
+            &canvas::CardPatch {
+                color: Some("#123456".into()),
+                anchor: Some("project:1".into()),
+                dx: Some(10.0),
+                dy: Some(20.0),
+                collapsed: Some(true),
+                kind: Some("text".into()),
+                todo_id: Some("todo-1".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(patched.color.as_deref(), Some("#123456"));
+        assert_eq!(patched.dx, 10.0);
+        assert!(patched.collapsed);
+        assert_eq!(patched.kind.as_deref(), Some("text"));
+        assert_eq!(canvas::list_cards(&c, &p.id).unwrap().len(), 1);
+        canvas::delete_card(&c, &card.id).unwrap();
+        assert!(canvas::get_card(&c, &card.id).is_err());
+        // canvas_lines
+        let line = canvas::add_line(&c, &p.id, "project:1", "topic:2", Some("依赖"), None).unwrap();
+        assert_eq!(line.arrow, "end");
+        assert_eq!(line.label, "依赖");
+        assert!(canvas::add_line(&c, &p.id, "x", "x", None, None).is_err());
+        assert!(canvas::add_line(&c, &p.id, "a", "b", None, Some("bogus")).is_err());
+        let l2 = canvas::set_line_fields(&c, &line.id, Some("改标签"), Some("both"), Some("#00f"))
+            .unwrap();
+        assert_eq!(l2.arrow, "both");
+        assert_eq!(canvas::list_lines(&c, &p.id).unwrap().len(), 1);
+        canvas::delete_line(&c, &line.id).unwrap();
+        // canvas_times
+        let t = canvas::set_time(
+            &c,
+            &p.id,
+            "project:1",
+            Some("2026-07-01"),
+            Some(true),
+            Some("节点日期"),
+            Some(1.0),
+            Some(2.0),
+        )
+        .unwrap();
+        assert_eq!(t.day.as_deref(), Some("2026-07-01"));
+        assert!(t.timeline);
+        assert_eq!(t.ord, Some(1.0));
+        assert_eq!(t.pin, Some(2.0));
+        let t2 =
+            canvas::set_time(&c, &p.id, "project:1", None, None, None, None, Some(9.0)).unwrap();
+        assert_eq!(t2.id, t.id);
+        assert_eq!(t2.day.as_deref(), Some("2026-07-01"));
+        assert_eq!(t2.pin, Some(9.0));
+        assert_eq!(canvas::list_times(&c, &p.id).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn m3_file_refs_storage_and_desk_items() {
+        let c = db::open_in_memory().unwrap();
+        let p = projects::add(&c, "文件项目", None, None).unwrap();
+        let topic = topics::add_topic(&c, &p.id, "基础资料", None).unwrap();
+        // file_refs
+        let f = file_refs::add_file_ref(
+            &c,
+            &p.id,
+            "D:/proj/a.dwg",
+            "a.dwg",
+            false,
+            Some(&topic.id),
+            None,
+        )
+        .unwrap();
+        assert_eq!(f.name, "a.dwg");
+        assert!(!f.is_dir);
+        assert_eq!(file_refs::list_file_refs(&c, &p.id).unwrap().len(), 1);
+        assert_eq!(
+            file_refs::list_file_refs_in_topic(&c, &topic.id)
+                .unwrap()
+                .len(),
+            1
+        );
+        let f2 = file_refs::set_file_ref_fields(
+            &c,
+            &f.id,
+            &file_refs::FileRefPatch {
+                note: Some("主图".into()),
+                sort_order: Some(3.0),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(f2.note.as_deref(), Some("主图"));
+        assert_eq!(f2.sort_order, 3.0);
+        file_refs::delete_file_ref(&c, &f.id).unwrap();
+        assert!(file_refs::list_file_refs(&c, &p.id).unwrap().is_empty());
+        // storage_locations
+        let s = storage_locations::add_storage_location(
+            &c,
+            &p.id,
+            "local",
+            "本地",
+            "file:///D:/proj",
+            None,
+        )
+        .unwrap();
+        assert_eq!(s.kind, "local");
+        assert!(storage_locations::add_storage_location(&c, &p.id, "ftp", "x", "y", None).is_err());
+        let s2 =
+            storage_locations::set_storage_location_fields(&c, &s.id, Some("改个名"), None, None)
+                .unwrap();
+        assert_eq!(s2.name, "改个名");
+        assert_eq!(
+            storage_locations::list_storage_locations(&c, &p.id)
+                .unwrap()
+                .len(),
+            1
+        );
+        // desk_items
+        let d = desk::add_desk_item(
+            &c,
+            "D:/desk/x.pdf",
+            "x.pdf",
+            Some(1024),
+            false,
+            "drop",
+            None,
+            false,
+        )
+        .unwrap();
+        assert_eq!(d.status, "new");
+        assert!(desk::add_desk_item(&c, "p", "p", None, false, "bogus", None, false).is_err());
+        assert_eq!(desk::list_desk_items(&c, Some("new")).unwrap().len(), 1);
+        let placed =
+            desk::place_desk_item(&c, &d.id, "滨江新区控规 › 02 基础资料", Some(&p.id), None)
+                .unwrap();
+        assert_eq!(placed.status, "placed");
+        assert_eq!(
+            placed.placed_to.as_deref(),
+            Some("滨江新区控规 › 02 基础资料")
+        );
+        let arch = desk::archive_desk_item(&c, &d.id).unwrap();
+        assert_eq!(arch.status, "archived");
+        let sum = desk::desk_summary(&c).unwrap();
+        assert_eq!(sum.len(), 1);
+        assert_eq!(sum[0].1, 1);
+        assert_eq!(desk::desk_pending_count(&c).unwrap(), 0);
+        assert!(desk::set_desk_status(&c, &d.id, "bogus").is_err());
+    }
+
+    #[test]
+    fn m3_attachments_and_thumbnails() {
+        let tmp = std::env::temp_dir().join(format!("anxu_m3_{}", uuid::Uuid::new_v4()));
+        let dir = tmp.join("attachments");
+        // save_bytes：同内容同文件名（幂等）
+        let a = attachments::save_bytes(&dir, b"hello", Some("txt")).unwrap();
+        let b = attachments::save_bytes(&dir, b"hello", Some("txt")).unwrap();
+        assert_eq!(a, b);
+        assert!(dir.join(&a).exists());
+        let a2 = attachments::save_bytes(&dir, b"world", Some("txt")).unwrap();
+        assert_ne!(a, a2);
+        // prune：只留 a
+        let removed = attachments::prune_attachments(&dir, std::slice::from_ref(&a)).unwrap();
+        assert_eq!(removed, vec![a2.clone()]);
+        assert!(dir.join(&a).exists());
+        assert!(!dir.join(&a2).exists());
+        // import_file
+        let src = tmp.join("note.md");
+        std::fs::write(&src, b"# hi").unwrap();
+        let imported = attachments::import_file(&dir, &src).unwrap();
+        assert!(imported.ends_with(".md"));
+        assert!(dir.join(&imported).exists());
+        // image thumbnail：生成 1x1 png 再缩略
+        let imgp = tmp.join("dot.png");
+        let img = image::RgbaImage::from_pixel(400, 300, image::Rgba([255, 0, 0, 255]));
+        img.save(&imgp).unwrap();
+        let th = attachments::image_thumbnail(&imgp, &tmp.join("thumbs")).unwrap();
+        assert!(th.exists());
+        let dim = image::image_dimensions(&th).unwrap();
+        assert!(dim.0 <= 200 && dim.1 <= 200);
+        assert!(attachments::image_thumbnail(&src, &tmp.join("thumbs")).is_err());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn m3_file_lists_completion() {
+        let c = db::open_in_memory().unwrap();
+        let p = projects::add(&c, "清单项目", None, None).unwrap();
+        let fl = file_lists::add_file_list(&c, &p.id, "anchor-x", "初始").unwrap();
+        let fl2 = file_lists::rename_file_list(&c, &fl.id, "改名了").unwrap();
+        assert_eq!(fl2.name, "改名了");
+        assert_eq!(
+            file_lists::list_file_lists_by_anchor(&c, "anchor-x")
+                .unwrap()
+                .len(),
+            1
+        );
+        let it = file_lists::add_file_list_item(&c, &p.id, &fl.id, "/a.dwg", "a.dwg").unwrap();
+        let it2 = file_lists::set_file_list_item_fields(&c, &it.id, Some("/b.dwg"), Some("b.dwg"))
+            .unwrap();
+        assert_eq!(it2.name, "b.dwg");
+        assert_eq!(file_lists::count_file_list_items(&c, &fl.id).unwrap(), 1);
+        file_lists::delete_file_list_cascade(&c, &fl.id).unwrap();
+        assert!(file_lists::list_file_lists(&c, &p.id).unwrap().is_empty());
+        assert!(file_lists::list_file_list_items(&c, &fl.id)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn m3_all_tables_created() {
+        let c = db::open_in_memory().unwrap();
+        let mut st = c
+            .prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
+            .unwrap();
+        let names: Vec<String> = st
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        for t in [
+            "canvas_colors",
+            "canvas_notes",
+            "canvas_cards",
+            "canvas_lines",
+            "canvas_times",
+            "file_refs",
+            "storage_locations",
+            "desk_items",
+        ] {
+            assert!(names.contains(&t.to_string()), "缺表 {t}");
+        }
+        assert_eq!(names.len(), 36, "28 + 8 (M3)");
     }
 }
