@@ -61,3 +61,16 @@ Decision:
 - 设置页 + `anxu-core::settings` 模块：app_settings 读写、theme、免费版限额 `FREE_LIMITS`（projects 5 / subprojects 5 / docs 20 / libraryItems 30 / reviews 10 / versionGroups 10 / shapes 3 / projectTypes 2，来自 report §4.4）与 `limit_usage` 用量、`backup_to`（VACUUM INTO 一次性备份，不接受已存在的目标）。CLI 新增 `anxu settings list|get|set|theme|set-theme|limits|backup`。
 - 状态（state.rs）与渲染（ui.rs）分离：`App::rows()` / `detail_lines()` 为纯数据可单测；渲染用 ratatui `TestBackend` 断言。
 Consequences: 不做 Tauri / WebView；14 路由里的 地图 / 案头 / 附近同事 / 智能体 / 笔记 等页面不在本轮（画布与工作台做了）。新增依赖：ratatui、crossterm。TUI 测试 11 条 + settings 3 条，`cargo test --workspace` 44 passed。
+
+
+## ADR-009: M5 四个剩余页面——笔记 / 案头 / 地图 / 智能体（含内置 MCP 服务）
+Status: accepted (2026-12-20)
+Context: 用户（自用场景）明确要求把 M4 留下的 4 个页面补齐：地图 / 笔记 / 案头 / 智能体。M4 时这些页面被搁置。自用取舍：M5 原 ROADMAP 的 5.2 局域网 nearby / 5.3 云同步 / 5.4 账号 E2E / 5.5 免费版限额 / 5.6 自动更新 暂缓或不做（依赖原版服务端或多人场景）。
+Decision:
+- **笔记页（quick_notes，原版 /notes 随手记）**：core 补 set_color（7 色：yellow/orange/pink/purple/blue/green/gray，空串清空）、set_pinned、to_todo（第一行作标题，其余作待办 note）；CLI note color|pin|totodo；TUI 笔记页 a 新建 · p 置顶 · c 换色 · d 删除 · o 转待办。
+- **案头页（desk_items，原版 /desk 案头）**：TUI 案头页 f 筛选（全部/待放/已放好）· g 放好（place）· a 归档 · Enter 详情。数据层沿用 M3 的 desk.rs。
+- **地图页（原版 /map）**：不接天地图/OSM（无网络依赖）；按项目 lng/lat 排序列出「定位项目」与「未定位」两类行，含坐标与 address。lng/lat 已有 anxu project set --lng --lat 可写。
+- **智能体页 + 内置 MCP 服务（原版 /agent，report §4.5）**：anxu-core::mcp 实现 JSON-RPC 2.0（initialize / tools/list / tools/call）与 8 个工具（6 个只读 + 2 个写：anxu_add_todo / anxu_add_knowledge）；mcpMode off/read/write（默认 off）、mcpPort 默认 37300、mcpToken（32 位十六进制，自动生成，rotate_token 换）；Authorization: Bearer <token>、POST /mcp 才放行，否则 401（「连接令牌不对」/「案序没有开启智能体访问」）；read 模式写工具被拒（isError）。HTTP 传输：core serve_blocking（CLI anxu mcp serve）+ TUI mcp_server::McpServer（tiny_http，后台线程，每请求自开一条 db 连接）。TUI 智能体页 s 启停 · m 切权限（off→read→write→off）· k 换令牌 · c 看客户端配置；状态行显示运行中/端口/令牌前 8 位/请求数。
+- CLI 新增 anxu mcp status|mode|port|token|rotate|config|serve。
+- 依赖：tiny_http 0.12（原版也用这个，report §2）。
+Consequences: anxu-tui 13 页（9 + 笔记/案头/地图/智能体）；40 张表仍 36/40（local_state / sync_incoming / sync_outbox 属暂缓的云同步，不做）；cargo test --workspace 59 passed（anxu-core 41 + anxu-tui 18）。**不做**：nearby（5.2）、云同步（5.3）、账号+E2E（5.4）、免费版限额付费（5.5）、自动更新（5.6）。

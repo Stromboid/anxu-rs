@@ -16,7 +16,11 @@
 - **画布**：节点颜色 / 备注、卡片、连线、节点时间线与置顶（canvas_colors · canvas_notes · canvas_cards · canvas_lines · canvas_times）
 - **文件**：file_refs 文件引用、storage_locations 存储位置、附件与缩略图（attachments/、200px PNG）、file_lists 文件清单
 - **案头**：desk_items 收件 → 放好（place）→ 归档（archive）
-- **终端界面（M4）**：`anxu-tui` 9 页 TUI（工作台 / 项目 / 待办 / 知识库 / 资料库 / 通讯录 / 评审 / 画布 / 设置），Enter 详情、待办筛选、画布切项目、主题切换、备份
+- **终端界面（M4/M5）**：`anxu-tui` 13 页 TUI（工作台 / 项目 / 待办 / 知识库 / 资料库 / 通讯录 / 评审 / 画布 / 笔记 / 案头 / 地图 / 智能体 / 设置），Enter 详情、待办筛选、画布切项目、主题切换、备份
+- **笔记（M5）**：quick_notes 随手记——颜色（7 色）、置顶、转待办、删除（TUI 笔记页 / `anxu note`）
+- **案头页（M5）**：desk_items 全部 / 待放 / 已放好 筛选 + 详情 + 放好 + 归档
+- **地图页（M5）**：按项目经纬度（lng/lat）排序的定位项目 + 未定位项目列表（无网络依赖）
+- **智能体 + 内置 MCP 服务（M5）**：本地 HTTP `POST /mcp`（`127.0.0.1:37300`，`Authorization: Bearer <mcpToken>`，JSON-RPC）——`initialize` / `tools/list` / `tools/call`；`mcpMode` off/read/write（默认 off）；`anxu mcp status|mode|port|token|rotate|config|serve`
 - **设置**：app_settings 读写、主题（system / light / dark）、免费版限额（8 项用量）、`VACUUM INTO` 备份
 - **SQLite 数据文件**：沿用案序 `projecthub.db` 的字段名与约束（`anxu.db`）
 
@@ -125,14 +129,27 @@ anxu --db anxu.db desk archive <DESK_ID>
 anxu --db anxu.db desk summary
 
 # M4 界面（终端 TUI） + 设置
-anxu-tui --db anxu.db                       # 打开 9 页 TUI
+anxu-tui --db anxu.db                       # 打开 13 页 TUI
 #  Tab/→ 下一页 · ← 上一页 · ↑↓ 选择 · Enter 详情 · f 待办筛选 · 画布页 n/p 切项目
+#  笔记页 a 新建 · p 置顶 · c 换色 · d 删除 · o 转待办
+#  案头页 f 筛选 · g 放好 · a 归档
+#  智能体页 s 启停 MCP · m 切权限(off→read→write) · k 换令牌 · c 看配置
 #  r 刷新 · t 切主题(system→light→dark) · b 备份 · q 退出
 anxu --db anxu.db settings theme            # 当前主题
 anxu --db anxu.db settings set-theme dark    # system / light / dark
 anxu --db anxu.db settings limits           # 免费版限额与用量（8 项）
 anxu --db anxu.db settings backup ./bk.db    # VACUUM INTO 备份
 anxu --db anxu.db settings list | get KEY | set KEY VALUE
+
+# M5 笔记 / 智能体（MCP）
+anxu --db anxu.db note color <ID> yellow | orange | pink | purple | blue | green | gray
+anxu --db anxu.db note pin <ID> [--off]
+anxu --db anxu.db note totodo <ID>
+anxu --db anxu.db mcp status                # mode / port / token / url
+anxu --db anxu.db mcp mode read             # off / read / write
+anxu --db anxu.db mcp port 37300
+anxu --db anxu.db mcp token | rotate | config
+anxu --db anxu.db mcp serve                 # 前台跑本地 HTTP（POST /mcp）
 ```
 
 ## 目录
@@ -140,7 +157,7 @@ anxu --db anxu.db settings list | get KEY | set KEY VALUE
 ```
 crates/anxu-core   领域模型 + SQLite 持久层（库）
 crates/anxu-cli    `anxu` 命令行（binary）
-crates/anxu-tui    `anxu-tui` 终端界面（ratatui 0.30 + crossterm 0.29，9 页）
+crates/anxu-tui    `anxu-tui` 终端界面（ratatui 0.30 + crossterm 0.29，13 页）+ MCP HTTP 传输
 docs/              ARCHITECTURE.md · DECISIONS.md · SCHEMA.md · REVERSE-NOTES.md
 ```
 
@@ -164,10 +181,11 @@ cargo build --release --workspace
 
 | 原版 案序 2.4.1 | 本重写 |
 |---|---|
-| Tauri 2 + React 前端（14 路由） | CLI + 终端 TUI（anxu-tui，工作台/项目/待办/知识库/资料库/通讯录/评审/画布/设置 9 页） |
+| Tauri 2 + React 前端（14 路由） | CLI + 终端 TUI（anxu-tui，13 页：+ 笔记 / 案头 / 地图 / 智能体） |
 | 40 张表 / 63 个迁移 | 36 张表（M0 10 张 + M1 17 张 + M2 1 张 + M3 8 张） |
 | 111 个 Tauri 命令 | `anxu` 子命令（见 `anxu --help`） |
-| 云同步 / MCP / 局域网 / 评审画布 | 未实现（见 `docs/DECISIONS.md`） |
+| 云同步 / 局域网 / 账号 E2E / 自动更新 | 不做（自用取舍，见 `docs/ROADMAP.md` M5） |
+| 内置 MCP 服务（端口 37300） | M5 已做：本地 HTTP JSON-RPC + read/write |
 
 详见 [`docs/DECISIONS.md`](docs/DECISIONS.md)、[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) 与 [`docs/REVERSE-NOTES.md`](docs/REVERSE-NOTES.md)。
 

@@ -3,7 +3,7 @@ use anxu_core::models::*;
 use anxu_core::settings;
 use rusqlite::Connection;
 
-/// 九个页面（原版 14 个路由里的核心页 + 工作台/画布/设置）。
+/// 十三个页面（原版 14 个路由里的核心页 + 工作台/画布/设置 + M5 的地图/笔记/案头/智能体）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Dashboard,
@@ -14,11 +14,15 @@ pub enum Page {
     Contacts,
     Reviews,
     Canvas,
+    Notes,
+    Desk,
+    Map,
+    Agent,
     Settings,
 }
 
 impl Page {
-    pub const ALL: [Page; 9] = [
+    pub const ALL: [Page; 13] = [
         Page::Dashboard,
         Page::Projects,
         Page::Todos,
@@ -27,6 +31,10 @@ impl Page {
         Page::Contacts,
         Page::Reviews,
         Page::Canvas,
+        Page::Notes,
+        Page::Desk,
+        Page::Map,
+        Page::Agent,
         Page::Settings,
     ];
 
@@ -52,6 +60,10 @@ impl Page {
             Page::Contacts => "通讯录",
             Page::Reviews => "评审",
             Page::Canvas => "画布",
+            Page::Notes => "笔记",
+            Page::Desk => "案头",
+            Page::Map => "地图",
+            Page::Agent => "智能体",
             Page::Settings => "设置",
         }
     }
@@ -89,6 +101,21 @@ pub struct CanvasSnapshot {
     pub colors: Vec<CanvasColor>,
 }
 
+/// 智能体页快照（M5）：MCP 服务配置与运行态。
+#[derive(Debug, Clone, Default)]
+pub struct AgentSnapshot {
+    /// off / read / write
+    pub mode: String,
+    pub port: u16,
+    pub token: String,
+    /// 服务是否在本进程里跑着
+    pub running: bool,
+    /// 实际监听地址（如 127.0.0.1:37300）
+    pub listening: String,
+    /// 本次运行处理过的请求数
+    pub requests: u64,
+}
+
 /// 全部页面数据（每次刷新/切换页面时重载）。
 #[derive(Debug, Clone, Default)]
 pub struct Data {
@@ -100,6 +127,9 @@ pub struct Data {
     pub contacts: Vec<Contact>,
     pub reviews: Vec<(String, Review)>,
     pub canvas: CanvasSnapshot,
+    pub notes: Vec<QuickNote>,
+    pub desk: Vec<DeskItem>,
+    pub agent: AgentSnapshot,
     pub settings: Vec<(String, String)>,
     pub theme: String,
     pub limits: Vec<(String, i64, i64)>,
@@ -130,6 +160,31 @@ impl TodoFilter {
     }
 }
 
+/// 案头页的筛选：全部 / 还没放好（new） / 已放好（placed/archived）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeskFilter {
+    All,
+    Pending,
+    Placed,
+}
+
+impl DeskFilter {
+    pub fn next(self) -> DeskFilter {
+        match self {
+            DeskFilter::All => DeskFilter::Pending,
+            DeskFilter::Pending => DeskFilter::Placed,
+            DeskFilter::Placed => DeskFilter::All,
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            DeskFilter::All => "全部",
+            DeskFilter::Pending => "待放",
+            DeskFilter::Placed => "已放好",
+        }
+    }
+}
+
 /// 界面整体状态。
 pub struct App {
     pub page: Page,
@@ -142,6 +197,11 @@ pub struct App {
     /// 是否打开选中行的详情面板（Enter 切换）。
     pub detail: bool,
     pub todo_filter: TodoFilter,
+    pub desk_filter: DeskFilter,
+    /// MCP 服务是否在跑（run 里由 event_loop 设真实的 true/false）。
+    pub mcp_running: bool,
+    /// 本进程内 MCP 服务的实际监听地址。
+    pub mcp_addr: String,
 }
 
 impl App {
@@ -156,6 +216,9 @@ impl App {
             toast: None,
             detail: false,
             todo_filter: TodoFilter::All,
+            desk_filter: DeskFilter::All,
+            mcp_running: false,
+            mcp_addr: String::new(),
         };
         app.reload(conn)?;
         Ok(app)
@@ -211,6 +274,22 @@ impl App {
         let mut stats = stats;
         stats.cards = canvas.cards.len();
 
+        // M5：笔记本 / 案头 / 智能体 快照。
+        let notes = anxu_core::quick_notes::list(conn)?;
+        let desk = anxu_core::desk::list_desk_items(conn, None)?;
+        let agent = AgentSnapshot {
+            mode: anxu_core::mcp::mode(conn).unwrap_or_else(|_| "off".into()),
+            port: anxu_core::mcp::port(conn).unwrap_or(anxu_core::mcp::DEFAULT_PORT),
+            token: anxu_core::mcp::token(conn).unwrap_or_default(),
+            running: self.mcp_running,
+            listening: if self.mcp_running {
+                self.mcp_addr.clone()
+            } else {
+                String::new()
+            },
+            requests: 0,
+        };
+
         self.data = Data {
             stats,
             projects,
@@ -220,6 +299,9 @@ impl App {
             contacts,
             reviews,
             canvas,
+            notes,
+            desk,
+            agent,
             settings: settings::list_settings(conn)?,
             theme: settings::theme(conn)?,
             limits: settings::limit_usage(conn)?,
@@ -364,6 +446,69 @@ impl App {
                 }
                 rows
             }
+            Page::Notes => d
+                .notes
+                .iter()
+                .map(|n| Row {
+                    title: if n.pinned_at.is_some() {
+                        format!("📌 {}", first_line(&n.content))
+                    } else {
+                        first_line(&n.content)
+                    },
+                    detail: format!(
+                        "{} · {} 字",
+                        n.color.clone().unwrap_or_else(|| "默认".into()),
+                        n.content.chars().count()
+                    ),
+                })
+                .collect(),
+            Page::Desk => self
+                .desk_rows()
+                .into_iter()
+                .map(|x| Row {
+                    title: x.name.clone(),
+                    detail: format!(
+                        "{} · {}{}",
+                        x.status,
+                        x.placed_to.clone().unwrap_or_default(),
+                        if x.placed_to.is_some() {
+                            String::new()
+                        } else {
+                            old_place(x)
+                        }
+                    ),
+                })
+                .collect(),
+            Page::Map => map_rows(d),
+            Page::Agent => vec![
+                Row {
+                    title: "访问权限".into(),
+                    detail: d.agent.mode.clone(),
+                },
+                Row {
+                    title: "运行状态".into(),
+                    detail: if d.agent.running {
+                        format!("运行中 · {}", d.agent.listening)
+                    } else {
+                        "未运行（按 s 启动）".into()
+                    },
+                },
+                Row {
+                    title: "端口".into(),
+                    detail: d.agent.port.to_string(),
+                },
+                Row {
+                    title: "令牌".into(),
+                    detail: format!(
+                        "{}…（按 c 看配置）",
+                        &d.agent.token[..8.min(d.agent.token.len())]
+                    ),
+                },
+                Row {
+                    title: "本次运行请求数".into(),
+                    detail: d.agent.requests.to_string(),
+                },
+            ],
             Page::Settings => vec![
                 Row {
                     title: "主题".into(),
@@ -465,9 +610,269 @@ impl App {
                 .map(|(p, r)| review_detail(p, r))
                 .unwrap_or_default(),
             Page::Canvas => canvas_detail(&d.canvas, self.cursor),
-            _ => Vec::new(),
+            Page::Notes => d
+                .notes
+                .get(self.cursor)
+                .map(note_detail)
+                .unwrap_or_default(),
+            Page::Desk => self
+                .desk_rows()
+                .get(self.cursor)
+                .map(|x| desk_detail(x))
+                .unwrap_or_default(),
+            Page::Map => map_detail(&map_rows(d), self.cursor),
+            Page::Agent => agent_detail(&d.agent),
+            Page::Settings => Vec::new(),
+            Page::Dashboard => Vec::new(),
         }
     }
+
+    /// 案头页筛选后的行（rows() 和 detail_lines() 要同一份顺序）。
+    pub fn desk_rows(&self) -> Vec<&DeskItem> {
+        self.data
+            .desk
+            .iter()
+            .filter(|x| match self.desk_filter {
+                DeskFilter::All => true,
+                DeskFilter::Pending => x.status == "new",
+                DeskFilter::Placed => x.status == "placed" || x.status == "archived",
+            })
+            .collect()
+    }
+
+    /// 切到下一个案头筛选项（游标归零）。
+    pub fn cycle_desk_filter(&mut self) {
+        self.desk_filter = self.desk_filter.next();
+        self.cursor = 0;
+    }
+
+    /// 当前选中的便签 id（笔记页）。
+    pub fn selected_note(&self) -> Option<&QuickNote> {
+        if self.page != Page::Notes {
+            return None;
+        }
+        self.data.notes.get(self.cursor)
+    }
+
+    /// 笔记页：给选中的便签循环换色（默认 → yellow → orange → … → 默认）。
+    pub fn cycle_note_color(&mut self, conn: &Connection) -> anxu_core::Result<Option<String>> {
+        let Some(n) = self.selected_note() else {
+            return Ok(None);
+        };
+        let id = n.id.clone();
+        let cur = n.color.clone();
+        let next: Option<&str> = match cur.as_deref() {
+            None => Some(anxu_core::quick_notes::COLORS[0]),
+            Some(c) => {
+                let i = anxu_core::quick_notes::COLORS.iter().position(|x| *x == c);
+                match i {
+                    Some(j) if j + 1 < anxu_core::quick_notes::COLORS.len() => {
+                        Some(anxu_core::quick_notes::COLORS[j + 1])
+                    }
+                    _ => None,
+                }
+            }
+        };
+        anxu_core::quick_notes::set_color(conn, &id, next)?;
+        self.reload(conn)?;
+        Ok(Some(next.unwrap_or("默认").to_string()))
+    }
+
+    /// 笔记页：置顶 / 取消置顶 选中的便签。
+    pub fn toggle_note_pin(&mut self, conn: &Connection) -> anxu_core::Result<()> {
+        let Some(n) = self.selected_note() else {
+            return Ok(());
+        };
+        let id = n.id.clone();
+        let on = n.pinned_at.is_none();
+        anxu_core::quick_notes::set_pinned(conn, &id, on)?;
+        self.reload(conn)?;
+        Ok(())
+    }
+
+    /// 笔记页：删掉选中的便签。
+    pub fn delete_selected_note(&mut self, conn: &Connection) -> anxu_core::Result<()> {
+        let Some(n) = self.selected_note() else {
+            return Ok(());
+        };
+        let id = n.id.clone();
+        anxu_core::quick_notes::delete(conn, &id)?;
+        self.reload(conn)?;
+        Ok(())
+    }
+
+    /// 笔记页：把选中的便签转成待办。
+    pub fn note_to_todo(&mut self, conn: &Connection) -> anxu_core::Result<Option<String>> {
+        let Some(n) = self.selected_note() else {
+            return Ok(None);
+        };
+        let id = n.id.clone();
+        let t = anxu_core::quick_notes::to_todo(conn, &id)?;
+        self.reload(conn)?;
+        Ok(Some(t.title))
+    }
+
+    /// 案头页：把选中的条目放好到 placed_to（改 status=placed）。
+    pub fn place_selected_desk(
+        &mut self,
+        conn: &Connection,
+        placed_to: &str,
+    ) -> anxu_core::Result<bool> {
+        let Some(it) = self.desk_rows().get(self.cursor).map(|x| (*x).clone()) else {
+            return Ok(false);
+        };
+        anxu_core::desk::place_desk_item(conn, &it.id, placed_to, None, None)?;
+        self.reload(conn)?;
+        Ok(true)
+    }
+
+    /// 案头页：把选中的条目归档。
+    pub fn archive_selected_desk(&mut self, conn: &Connection) -> anxu_core::Result<bool> {
+        let Some(it) = self.desk_rows().get(self.cursor).map(|x| (*x).clone()) else {
+            return Ok(false);
+        };
+        anxu_core::desk::archive_desk_item(conn, &it.id)?;
+        self.reload(conn)?;
+        Ok(true)
+    }
+
+    /// 智能体页：循环切换访问权限 off → read → write → off。
+    pub fn cycle_mcp_mode(&mut self, conn: &Connection) -> anxu_core::Result<String> {
+        let cur = self.data.agent.mode.as_str();
+        let next = match cur {
+            "off" => "read",
+            "read" => "write",
+            _ => "off",
+        };
+        anxu_core::mcp::set_mode(conn, next)?;
+        self.reload(conn)?;
+        Ok(next.to_string())
+    }
+
+    /// 智能体页：换令牌。
+    pub fn rotate_mcp_token(&mut self, conn: &Connection) -> anxu_core::Result<String> {
+        let t = anxu_core::mcp::rotate_token(conn)?;
+        self.reload(conn)?;
+        Ok(t)
+    }
+}
+
+/// 第一行文本（便签标题用），太长截断到 60 字。
+pub fn first_line(s: &str) -> String {
+    let l = s.lines().next().unwrap_or("").trim();
+    let t: String = l.chars().take(60).collect();
+    if t.is_empty() {
+        "（空便签）".into()
+    } else {
+        t
+    }
+}
+
+fn old_place(x: &DeskItem) -> String {
+    if let Some(p) = &x.placed_to {
+        format!(" → {p}")
+    } else if let Some(p) = &x.note {
+        format!(" · 备注: {p}")
+    } else {
+        String::new()
+    }
+}
+
+/// 地图页的行：有坐标的项目在前（按经度、纬度排序，聚成一个「定位」列表），
+/// 没有坐标的项目列在「未定位」。不需要网络。
+pub fn map_rows(d: &Data) -> Vec<Row> {
+    let mut located: Vec<&Project> = d
+        .projects
+        .iter()
+        .filter(|p| p.lng.is_some() && p.lat.is_some())
+        .collect();
+    located.sort_by(|a, b| {
+        a.lng
+            .partial_cmp(&b.lng)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(
+                a.lat
+                    .partial_cmp(&b.lat)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
+    });
+    let mut rows: Vec<Row> = located
+        .iter()
+        .map(|p| Row {
+            title: format!("📍 {}", p.name),
+            detail: format!(
+                "({:.5}, {:.5}) {}",
+                p.lng.unwrap_or_default(),
+                p.lat.unwrap_or_default(),
+                p.address.clone().unwrap_or_default()
+            ),
+        })
+        .collect();
+    for p in d
+        .projects
+        .iter()
+        .filter(|p| p.lng.is_none() || p.lat.is_none())
+    {
+        rows.push(Row {
+            title: format!("○ {}", p.name),
+            detail: format!("未定位 · {}", p.address.clone().unwrap_or_default()),
+        });
+    }
+    rows
+}
+
+fn map_detail(rows: &[Row], idx: usize) -> Vec<String> {
+    match rows.get(idx) {
+        Some(r) => vec![
+            format!("地图条目: {}", r.title),
+            format!("坐标/地址: {}", r.detail),
+            "提示: 在项目页选中项目可看详情；坐标用 anxu project set --lng --lat 写。".into(),
+        ],
+        None => Vec::new(),
+    }
+}
+
+fn note_detail(n: &QuickNote) -> Vec<String> {
+    vec![
+        format!("便签: {}", first_line(&n.content)),
+        format!("颜色: {}", n.color.clone().unwrap_or_else(|| "默认".into())),
+        format!("置顶: {}", n.pinned_at.as_deref().unwrap_or("否")),
+        format!("全文: {}", n.content),
+    ]
+}
+
+fn desk_detail(x: &DeskItem) -> Vec<String> {
+    vec![
+        format!("案头条目: {}", x.name),
+        format!("路径: {}", x.path),
+        format!("状态: {}", x.status),
+        format!(
+            "来源: {} · {}",
+            x.source,
+            x.source_label.clone().unwrap_or_default()
+        ),
+        format!("大小: {}", x.size.unwrap_or_default()),
+        format!("去处: {}", x.placed_to.clone().unwrap_or_default()),
+        format!("备注: {}", x.note.clone().unwrap_or_default()),
+    ]
+}
+
+fn agent_detail(a: &AgentSnapshot) -> Vec<String> {
+    vec![
+        format!("访问权限: {}", a.mode),
+        format!("端口: {}", a.port),
+        format!("令牌: {}", a.token),
+        format!(
+            "状态: {}",
+            if a.running {
+                format!("运行中 · {}", a.listening)
+            } else {
+                "未运行".into()
+            }
+        ),
+        format!("本次运行请求数: {}", a.requests),
+        "提示: s 启停服务 · m 切权限（off/read/write） · k 换令牌 · c 看客户端配置".into(),
+    ]
 }
 
 fn project_detail(p: &Project) -> Vec<String> {

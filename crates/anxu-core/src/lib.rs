@@ -17,6 +17,7 @@ pub mod file_refs;
 pub mod knowledge;
 pub mod library;
 pub mod library_types;
+pub mod mcp;
 pub mod models;
 pub mod people;
 pub mod project_links;

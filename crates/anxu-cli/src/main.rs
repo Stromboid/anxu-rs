@@ -125,6 +125,29 @@ enum Cmd {
         #[command(subcommand)]
         cmd: SettingsCmd,
     },
+    /// 内置 MCP 服务（M5）：查看状态 / 设权限 / 换令牌 / 跑服务
+    Mcp {
+        #[command(subcommand)]
+        cmd: McpCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum McpCmd {
+    /// 查看 MCP 服务配置（权限 / 端口 / 令牌 / 地址）
+    Status,
+    /// 设置访问权限：off / read / write
+    Mode { value: String },
+    /// 设置端口（默认 37300）
+    Port { value: u16 },
+    /// 显示当前令牌
+    Token,
+    /// 换一个新令牌
+    Rotate,
+    /// 打印给 AI 客户端的 MCP 配置片段
+    Config,
+    /// 前台跑 HTTP 服务（127.0.0.1:<port>，POST /mcp）
+    Serve,
 }
 
 #[derive(Subcommand)]
@@ -906,10 +929,32 @@ enum WebLinkCmd {
 
 #[derive(Subcommand)]
 enum NoteCmd {
-    Add { content: String },
+    Add {
+        content: String,
+    },
     List,
-    Set { id: String, content: String },
-    Delete { id: String },
+    Set {
+        id: String,
+        content: String,
+    },
+    Delete {
+        id: String,
+    },
+    /// 设便签颜色（yellow/orange/pink/purple/blue/green/gray；传空清掉）
+    Color {
+        id: String,
+        color: String,
+    },
+    /// 置顶 / 取消置顶
+    Pin {
+        id: String,
+        #[arg(long)]
+        off: bool,
+    },
+    /// 转成待办（第一行作标题，其余作备注）
+    Totodo {
+        id: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1118,13 +1163,13 @@ fn main() {
         }
         _ => anxu_core::open(&cli.db).expect("open db"),
     };
-    if let Err(e) = run(&conn, cli.cmd) {
+    if let Err(e) = run(&conn, &cli.db, cli.cmd) {
         eprintln!("error: {e}");
         std::process::exit(1);
     }
 }
 
-fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
+fn run(conn: &Connection, db_path: &std::path::Path, cmd: Cmd) -> anxu_core::Result<()> {
     match cmd {
         Cmd::Init => {}
         Cmd::Project { cmd } => match cmd {
@@ -1754,6 +1799,22 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                 anxu_core::quick_notes::delete(conn, &id)?;
                 println!("deleted {id}");
             }
+            NoteCmd::Color { id, color } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::quick_notes::set_color(
+                    conn,
+                    &id,
+                    if color.is_empty() { None } else { Some(&color) }
+                )?)?
+            ),
+            NoteCmd::Pin { id, off } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::quick_notes::set_pinned(conn, &id, !off)?)?
+            ),
+            NoteCmd::Totodo { id } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::quick_notes::to_todo(conn, &id)?)?
+            ),
         },
         Cmd::Delivery { cmd } => match cmd {
             DeliveryCmd::Add {
@@ -2411,6 +2472,44 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
             SettingsCmd::Backup { path } => {
                 anxu_core::settings::backup_to(conn, std::path::Path::new(&path))?;
                 println!("backup -> {path}");
+            }
+        },
+        Cmd::Mcp { cmd } => match cmd {
+            McpCmd::Status => {
+                let mode = anxu_core::mcp::mode(conn)?;
+                let port = anxu_core::mcp::port(conn)?;
+                let token = anxu_core::mcp::token(conn)?;
+                println!("mode	{mode}");
+                println!("port	{port}");
+                println!("token	{token}");
+                println!("url	http://127.0.0.1:{port}/mcp");
+            }
+            McpCmd::Mode { value } => println!("{}", anxu_core::mcp::set_mode(conn, &value)?),
+            McpCmd::Port { value } => println!("{}", anxu_core::mcp::set_port(conn, value)?),
+            McpCmd::Token => println!("{}", anxu_core::mcp::token(conn)?),
+            McpCmd::Rotate => println!("{}", anxu_core::mcp::rotate_token(conn)?),
+            McpCmd::Config => {
+                let port = anxu_core::mcp::port(conn)?;
+                let token = anxu_core::mcp::token(conn)?;
+                let mut url = "http://127.0.0.1:".to_string();
+                url.push_str(&port.to_string());
+                url.push_str("/mcp");
+                let auth = "Bearer ".to_string() + &token;
+                let mut h = serde_json::Map::new();
+                h.insert("Authorization".to_string(), serde_json::Value::String(auth));
+                let mut anxu = serde_json::Map::new();
+                anxu.insert("url".to_string(), serde_json::Value::String(url));
+                anxu.insert("headers".to_string(), serde_json::Value::Object(h));
+                let mut servers = serde_json::Map::new();
+                servers.insert("anxu".to_string(), serde_json::Value::Object(anxu));
+                let mut root = serde_json::Map::new();
+                root.insert("mcpServers".to_string(), serde_json::Value::Object(servers));
+                println!("{}", serde_json::Value::Object(root));
+            }
+            McpCmd::Serve => {
+                let port = anxu_core::mcp::port(conn)?;
+                anxu_core::mcp::serve_blocking(db_path, port)
+                    .map_err(|e| anxu_core::AnxuError::Invalid(format!("mcp serve: {e}")))?;
             }
         },
     }

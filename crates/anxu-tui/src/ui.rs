@@ -86,6 +86,18 @@ fn draw_content(frame: &mut Frame, app: &App, area: Rect) {
             app.page.title(),
             app.data.canvas.project_name
         ),
+        Page::Desk => format!("{} · 筛选: {}", app.page.title(), app.desk_filter.label()),
+        Page::Agent => format!(
+            "{} · {} · 端口 {} · {}",
+            app.page.title(),
+            app.data.agent.mode,
+            app.data.agent.port,
+            if app.data.agent.running {
+                "运行中"
+            } else {
+                "未运行"
+            }
+        ),
         _ => app.page.title().to_string(),
     };
     let block = Block::default().borders(Borders::ALL).title(title);
@@ -186,7 +198,12 @@ fn settings_lines(app: &App) -> Vec<String> {
 }
 
 fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
-    let hint = "Tab/→ 下页 · ↑↓ 选择 · Enter 详情 · f 筛选 · r 刷新 · t 主题 · b 备份 · q 退出";
+    let hint = match app.page {
+        Page::Notes => "Tab/→ 下页 · ↑↓ 选择 · Enter 详情 · a 新建 · p 置顶 · c 换色 · d 删除 · o 转待办 · r 刷新 · q 退出",
+        Page::Desk => "Tab/→ 下页 · ↑↓ 选择 · Enter 详情 · f 筛选 · g 放好 · a 归档 · r 刷新 · q 退出",
+        Page::Agent => "Tab/→ 下页 · s 启停 MCP · m 切权限(off/read/write) · k 换令牌 · ↑↓ 选择 · r 刷新 · q 退出",
+        _ => "Tab/→ 下页 · ↑↓ 选择 · Enter 详情 · f 筛选 · r 刷新 · t 主题 · b 备份 · q 退出",
+    };
     let text = match &app.toast {
         Some(t) => format!("{t}   |   {hint}"),
         None => hint.to_string(),

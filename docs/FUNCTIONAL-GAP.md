@@ -32,16 +32,16 @@
 
 | 原版能力 | 证据 | 状态 |
 |---|---|---|
-| 14 个前端路由页面：`/` 工作台、`/map` 地图、`/desk` 案头、`/nearby` 附近同事、`/agent` 智能体、`/notes` 笔记、`/settings` 设置 等 | report §4.1 | M4 已实现终端 TUI 9 页（工作台/项目/待办/知识库/资料库/通讯录/评审/画布/设置）；地图 / 案头 / 附近同事 / 智能体 / 笔记 未做 |
+| 14 个前端路由页面：`/` 工作台、`/map` 地图、`/desk` 案头、`/nearby` 附近同事、`/agent` 智能体、`/notes` 笔记、`/settings` 设置 等 | report §4.1 | M4 已实现终端 TUI 9 页（工作台/项目/待办/知识库/资料库/通讯录/评审/画布/设置）；**M5 已补 笔记 / 案头 / 地图 / 智能体 → 共 13 页**；仅 附近同事 未做 |
 | 画布：canvas_colors / canvas_notes / canvas_cards / canvas_lines / canvas_times（含节点、连线、节点批注、time line） | 40 表中 5 张画布表 | M3 已实现（canvas.rs + CLI canvas） |
 | 版本组：version_groups / version_members / knowledge_versions | 只建了 version_groups 空表，**没有任何 CLI 命令** | 未实现 |
 | 表格类：people（人员）、project_members、project_contacts、project_library | 只有 organizations/contacts，人员关系表均无 | 未实现 |
 | 文件/附件：file_refs、file_lists、file_list_items、storage_locations、attachments、缩略图（image/pdf/docx/dwg）、fs_* 20 个命令 | report §4.2 文件系统组 | M3 已实现表与图片缩略图（file_refs/storage_locations/attachments 模块 + CLI）；PDF/Office/DWG 缩略图与 fs_* 未实现 |
-| 案头：desk_items + desk_* 14 个命令 | report §4.2 案头组 | M3 已实现 desk_items 表 + add/list/summary/place/archive/status/note/delete；watch/move/recognize 等未完 |
+| 案头：desk_items + desk_* 14 个命令 | report §4.2 案头组 | M3 已实现 desk_items 表 + add/list/summary/place/archive/status/note/delete；M5 加 TUI 案头页；watch/move/recognize 等未完 |
 | 附近同事/局域网：nearby_* 15 个命令（身份密钥 32 字节、握手验证、数据校验） | report §4.2、§J | 未实现 |
 | 云同步：/v1/sync/push|pull、sync_outbox / sync_incoming（141 个触发器）、local_state | report §4.5、第二轮 D | 未实现 |
 | 账号 + E2E：PBKDF2-SHA256 600000 次 + AES-GCM、recovery、keyVersion | 第二轮 C | 未实现 |
-| 内置 MCP 服务（端口 37300，mcp_* 7 命令）、智能体页面 | report §4.5、第二轮 E | 未实现 |
+| 内置 MCP 服务（端口 37300，mcp_* 7 命令）、智能体页面 | report §4.5、第二轮 E | M5 已实现（anxu-core::mcp + anxu-tui 智能体页 + anxu mcp CLI） |
 | 评审参与人 review_participants、评审日期/地点/意见 | project_reviews 只写 level/status | M2 已实现（review status + participant，28 张表） |
 | 免费版限额（projects 5…）/付费/试用/兑换码 | 第二轮 F | 未实现 |
 | 自动更新（updater / minisign）/托盘 / 快捷键 / 自启 / 窗口状态 | report §4.2 | 未实现 |

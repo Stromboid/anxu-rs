@@ -12,7 +12,7 @@
 | M2 · 内容与协作 | 知识库树/版本、评审流转、资料库类型与引用 | 6 d | 14 d |
 | M3 · 画布与文件 | 画布五表、file_refs、附件、文件列表 | 7 d | 21 d |
 | M4 · 界面 | TUI 或 Tauri GUI（14 个页面里的核心页） | 10 d | 31 d |
-| M5 · 协作与云 | 局域网 nearby / 云同步 / 账号 E2E / 内置 MCP | 20 d | 51 d |
+| M5 · 协作与云 | 内置 MCP（自用取舍后只做它）+ 补 4 个页面：地图/笔记/案头/智能体 | 20 d → 实做 1 项 | 51 d |
 
 总计约 **51 人日**（≈ 2.5 个月，1 人）。M0–M2 是「把已覆盖的领域做对」，M3–M5 是实现原版剩下的能力。
 
@@ -106,6 +106,26 @@
 | 5.6 | 自动更新（updater / minisign） | report §4.2 | 1 d |
 
 **注**：5.3/5.4/5.5 依赖原版服务端 API（api.anxuapp.com）——重写无法调用原版账号体系，需自建后端或放弃云功能。
+
+**自用取舍（2026-12-20，用户拍板）**：只做 **5.1 内置 MCP 服务**，并补 M4 留下的 **4 个页面**（地图 / 笔记 / 案头 / 智能体）。**暂缓**：5.2 nearby、5.3 云同步、5.6 自动更新；**不做**：5.4 账号 E2E、5.5 免费版限额 / 付费。
+
+**完成情况（M5）**：
+- 5.1 内置 MCP 服务：新增 anxu-core/src/mcp.rs（JSON-RPC 2.0：initialize / tools/list / tools/call；8 个工具 = 6 只读 + 2 写 anxu_add_todo / anxu_add_knowledge；mcpMode off/read/write 默认 off、mcpPort 默认 37300、mcpToken 自动生成可换；Bearer token 鉴权 401；serve_blocking 前台 HTTP）。CLI anxu mcp status|mode|port|token|rotate|config|serve。TUI 智能体页（状态/权限/端口/令牌/请求数；s 启停 · m 切权限 · k 换令牌 · c 客户端配置）+ mcp_server.rs（tiny_http 后台线程）。
+- 笔记页：quick_notes 加 color（7 色）/ pinned_at / to_todo；CLI note color|pin|totodo；TUI 笔记页 a 新建 · p 置顶 · c 换色 · d 删除 · o 转待办。
+- 案头页：TUI 案头页 f 筛选 · g 放好 · a 归档 · Enter 详情。
+- 地图页：按项目 lng/lat 排序的定位项目 + 未定位项目（不联网，无瓦片）。
+- 测试：cargo test --workspace 59 passed（anxu-core 41 + anxu-tui 18）；fmt / clippy 全绿。
+- 40 张表仍 36/40（local_state / sync_incoming / sync_outbox 随云同步暂缓）。
+
+## 暂缓 / 不做（M5 收口）
+
+| # | 事项 | 结论 |
+|---|---|---|
+| 5.2 | 局域网 nearby | 暂缓（自用单机价值低） |
+| 5.3 | 云同步 | 暂缓（依赖原版服务端） |
+| 5.4 | 账号 + E2E | 不做 |
+| 5.5 | 免费版限额 / 付费 / 试用 / 兑换码 | 不做 |
+| 5.6 | 自动更新（updater / minisign） | 暂缓（原版签名公钥/域名用不上） |
 
 ---
 

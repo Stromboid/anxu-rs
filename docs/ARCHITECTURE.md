@@ -4,7 +4,7 @@
 
 ```
 anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
-anxu-tui  (bin `anxu-tui`) ratatui 0.30 + crossterm 0.29：9 个页面（工作台/项目/待办/知识库/资料库/通讯录/评审/画布/设置）
+anxu-tui  (bin `anxu-tui`) ratatui 0.30 + crossterm 0.29：13 个页面（工作台/项目/待办/知识库/资料库/通讯录/评审/画布/笔记/案头/地图/智能体/设置）+ MCP HTTP 传输
      │
      └─ anxu-core      领域模型 + SQLite 持久层（rusqlite, bundled）
             ├── models.rs     Project / Todo / KnowledgeDoc / Contact / LibraryItem / Review …
@@ -22,8 +22,9 @@ anxu-tui  (bin `anxu-tui`) ratatui 0.30 + crossterm 0.29：9 个页面（工作�
             ├── file_refs.rs · storage_locations.rs · desk.rs  (M3)
             ├── attachments.rs  save_bytes · import_file · prune_attachments · image_thumbnail (M3)
             ├── settings.rs   app_settings 读写 · theme · 免费版限额（FREE_LIMITS · limit_usage）· backup_to (M4)
+            ├── mcp.rs        内置 MCP 服务（JSON-RPC：initialize/tools/list/tools/call；mode/port/token；serve_blocking）(M5)
             └── …
-anxu-tui/src: state.rs（页面状态 + 数据快照，可单测）· ui.rs（ratatui 渲染）· main.rs（事件循环 / handle_key）
+anxu-tui/src: state.rs（页面状态 + 数据快照，可单测）· ui.rs（ratatui 渲染）· main.rs（事件循环 / handle_key）· mcp_server.rs（tiny_http 后台线程）
 ```
 
 ## 设计要点
@@ -61,6 +62,7 @@ anxu-tui/src: state.rs（页面状态 + 数据快照，可单测）· ui.rs（ra
 
 ## 未实现（范围外）
 
-原版还有：Tauri UI 与 14 个路由、局域网「附近同事」传输、云同步（/v1/sync/push|pull）、
-内置 MCP 服务（端口 37300）、账号 + E2E 加密、免费版限额、自动更新等。
-本仓库只重写了**领域数据层 + 命令行**，其余在 `docs/DECISIONS.md` 标为 out of scope。
+原版还有：Tauri UI（WebView2 桌面界面，本项目用终端 TUI 代替）、局域网「附近同事」传输 nearby、
+云同步（/v1/sync/push|pull，3 张表 local_state / sync_incoming / sync_outbox 未建）、账号 + E2E 加密、
+免费版限额、自动更新等 —— 自用取舍后**暂缓或不做**（见 `docs/ROADMAP.md` §暂缓 / 不做）。
+M4–M5 已做了：13 页终端 TUI（含 地图 / 笔记 / 案头 / 智能体）与内置 MCP 服务（端口 37300，JSON-RPC）。
