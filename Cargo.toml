@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/anxu-core", "crates/anxu-cli"]
+members = ["crates/anxu-core", "crates/anxu-cli", "crates/anxu-tui"]
 
 [workspace.package]
 version = "0.1.0"

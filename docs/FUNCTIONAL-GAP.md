@@ -8,7 +8,7 @@
 
 | 维度 | 原版 2.4.1 | anxu-rs | 覆盖率 |
 |---|---|---|---|
-| 界面 | Tauri 2 + React，14 个路由 | 无 GUI，仅 CLI | 0% |
+| 界面 | Tauri 2 + React，14 个路由 | CLI + 终端 TUI（anxu-tui，9 页：工作台/项目/待办/知识库/资料库/通讯录/评审/画布/设置） | ~40% |
 | 命令 | 111 个 Tauri 命令 | 23 个 CLI 子命令（6 个领域 + init） | ~5% |
 | 表 | 40 张 | 10 张（文档写 9 张，见 §5） | 25% |
 | 可写字段 | 40 表全部列 | 只建了各表的一个子集列（见 §3） | ~45% |
@@ -32,7 +32,7 @@
 
 | 原版能力 | 证据 | 状态 |
 |---|---|---|
-| 14 个前端路由页面：`/` 工作台、`/map` 地图、`/desk` 案头、`/nearby` 附近同事、`/agent` 智能体、`/notes` 笔记、`/settings` 设置 等 | report §4.1 | 未实现 |
+| 14 个前端路由页面：`/` 工作台、`/map` 地图、`/desk` 案头、`/nearby` 附近同事、`/agent` 智能体、`/notes` 笔记、`/settings` 设置 等 | report §4.1 | M4 已实现终端 TUI 9 页（工作台/项目/待办/知识库/资料库/通讯录/评审/画布/设置）；地图 / 案头 / 附近同事 / 智能体 / 笔记 未做 |
 | 画布：canvas_colors / canvas_notes / canvas_cards / canvas_lines / canvas_times（含节点、连线、节点批注、time line） | 40 表中 5 张画布表 | M3 已实现（canvas.rs + CLI canvas） |
 | 版本组：version_groups / version_members / knowledge_versions | 只建了 version_groups 空表，**没有任何 CLI 命令** | 未实现 |
 | 表格类：people（人员）、project_members、project_contacts、project_library | 只有 organizations/contacts，人员关系表均无 | 未实现 |

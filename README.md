@@ -16,6 +16,8 @@
 - **画布**：节点颜色 / 备注、卡片、连线、节点时间线与置顶（canvas_colors · canvas_notes · canvas_cards · canvas_lines · canvas_times）
 - **文件**：file_refs 文件引用、storage_locations 存储位置、附件与缩略图（attachments/、200px PNG）、file_lists 文件清单
 - **案头**：desk_items 收件 → 放好（place）→ 归档（archive）
+- **终端界面（M4）**：`anxu-tui` 9 页 TUI（工作台 / 项目 / 待办 / 知识库 / 资料库 / 通讯录 / 评审 / 画布 / 设置），Enter 详情、待办筛选、画布切项目、主题切换、备份
+- **设置**：app_settings 读写、主题（system / light / dark）、免费版限额（8 项用量）、`VACUUM INTO` 备份
 - **SQLite 数据文件**：沿用案序 `projecthub.db` 的字段名与约束（`anxu.db`）
 
 ## 安装
@@ -121,6 +123,16 @@ anxu --db anxu.db desk list --status new
 anxu --db anxu.db desk place <DESK_ID> --to '滨江新区控规 › 02 基础资料' --project <PROJECT_ID>
 anxu --db anxu.db desk archive <DESK_ID>
 anxu --db anxu.db desk summary
+
+# M4 界面（终端 TUI） + 设置
+anxu-tui --db anxu.db                       # 打开 9 页 TUI
+#  Tab/→ 下一页 · ← 上一页 · ↑↓ 选择 · Enter 详情 · f 待办筛选 · 画布页 n/p 切项目
+#  r 刷新 · t 切主题(system→light→dark) · b 备份 · q 退出
+anxu --db anxu.db settings theme            # 当前主题
+anxu --db anxu.db settings set-theme dark    # system / light / dark
+anxu --db anxu.db settings limits           # 免费版限额与用量（8 项）
+anxu --db anxu.db settings backup ./bk.db    # VACUUM INTO 备份
+anxu --db anxu.db settings list | get KEY | set KEY VALUE
 ```
 
 ## 目录
@@ -128,6 +140,7 @@ anxu --db anxu.db desk summary
 ```
 crates/anxu-core   领域模型 + SQLite 持久层（库）
 crates/anxu-cli    `anxu` 命令行（binary）
+crates/anxu-tui    `anxu-tui` 终端界面（ratatui 0.30 + crossterm 0.29，9 页）
 docs/              ARCHITECTURE.md · DECISIONS.md · SCHEMA.md · REVERSE-NOTES.md
 ```
 
@@ -139,11 +152,19 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 ```
 
+### 打包（Windows exe）
+
+```sh
+cargo build --release --workspace
+```
+
+产出 `target/release/anxu.exe`（CLI）与 `target/release/anxu-tui.exe`（TUI）两个静态单文件 exe（SQLite 已 bundled，无需额外 DLL）。
+
 ## 与原版的关系
 
 | 原版 案序 2.4.1 | 本重写 |
 |---|---|
-| Tauri 2 + React 前端 | 暂无 GUI（纯 Rust CLI） |
+| Tauri 2 + React 前端（14 路由） | CLI + 终端 TUI（anxu-tui，工作台/项目/待办/知识库/资料库/通讯录/评审/画布/设置 9 页） |
 | 40 张表 / 63 个迁移 | 36 张表（M0 10 张 + M1 17 张 + M2 1 张 + M3 8 张） |
 | 111 个 Tauri 命令 | `anxu` 子命令（见 `anxu --help`） |
 | 云同步 / MCP / 局域网 / 评审画布 | 未实现（见 `docs/DECISIONS.md`） |

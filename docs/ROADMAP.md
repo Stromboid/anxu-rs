@@ -82,13 +82,17 @@
 
 ## M4 · 界面（10 d）
 
+> 状态：**已完成**（M4.1–M4.5 全部落地，新增 `crates/anxu-tui`；`cargo test --workspace` 44 passed，其中 TUI 11 + settings 3）。
+
 | # | 事项 | 估时 |
 |---|---|---|
-| 4.1 | 选型：Tauri GUI 或终端 TUI（建议先 TUI，快） | 0.5 d |
+| 4.1 | 选型：终端 TUI（ratatui 0.30 + crossterm 0.29）→ 新建 `crates/anxu-tui` | 0.5 d |
 | 4.2 | 项目 / 待办 / 知识库 / 资料库 / 通讯录 / 评审 六页 | 4 d |
 | 4.3 | 画布页 + 工作台 | 3 d |
 | 4.4 | 设置页（限额、主题、备份入口） | 1.5 d |
 | 4.5 | 打包（Windows exe）| 1 d |
+
+**完成情况**：4.1 `anxu-tui`（`--db`、9 页导航、Tab/←→/↑↓/Enter/f/n/p/r/t/b/q 按键）；4.2 六页列表 + Enter 详情面板 + 待办筛选（全部/未完成/已完成）；4.3 工作台 7 项统计 + 画布页（卡片/连线/备注/时间线，n/p 切项目，Enter 详情）；4.4 `settings.rs`（app_settings 读写、theme、FREE_LIMITS 8 项 + 用量、backup_to VACUUM INTO）+ 设置页；4.5 release 构建三只 exe（`anxu` / `anxu-tui`）。`cargo fmt --check` + `clippy -D warnings` 全绿。
 
 ## M5 · 协作与云（20 d，最难，可最后做）
 

@@ -4,6 +4,7 @@
 
 ```
 anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
+anxu-tui  (bin `anxu-tui`) ratatui 0.30 + crossterm 0.29：9 个页面（工作台/项目/待办/知识库/资料库/通讯录/评审/画布/设置）
      │
      └─ anxu-core      领域模型 + SQLite 持久层（rusqlite, bundled）
             ├── models.rs     Project / Todo / KnowledgeDoc / Contact / LibraryItem / Review …
@@ -20,7 +21,9 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
             ├── canvas.rs     canvas_colors / canvas_notes / canvas_cards / canvas_lines / canvas_times (M3)
             ├── file_refs.rs · storage_locations.rs · desk.rs  (M3)
             ├── attachments.rs  save_bytes · import_file · prune_attachments · image_thumbnail (M3)
+            ├── settings.rs   app_settings 读写 · theme · 免费版限额（FREE_LIMITS · limit_usage）· backup_to (M4)
             └── …
+anxu-tui/src: state.rs（页面状态 + 数据快照，可单测）· ui.rs（ratatui 渲染）· main.rs（事件循环 / handle_key）
 ```
 
 ## 设计要点

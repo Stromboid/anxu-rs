@@ -24,6 +24,7 @@ pub mod projects;
 pub mod quick_notes;
 pub mod reviews;
 pub mod schedule_links;
+pub mod settings;
 pub mod storage_locations;
 pub mod todos;
 pub mod topics;

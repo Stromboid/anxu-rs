@@ -120,6 +120,29 @@ enum Cmd {
         #[command(subcommand)]
         cmd: AttachCmd,
     },
+    /// 应用设置（M4）：主题 / 限额 / 备份
+    Settings {
+        #[command(subcommand)]
+        cmd: SettingsCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum SettingsCmd {
+    /// 列出全部 app_settings
+    List,
+    /// 读一个键
+    Get { key: String },
+    /// 写一个键（值按纯文本存）
+    Set { key: String, value: String },
+    /// 显示主题（system / light / dark）
+    Theme,
+    /// 设置主题（system / light / dark）
+    SetTheme { value: String },
+    /// 免费版限额与用量
+    Limits,
+    /// 备份数据库到指定路径（VACUUM INTO）
+    Backup { path: String },
 }
 
 #[derive(Subcommand)]
@@ -2360,6 +2383,34 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     std::path::Path::new(&dir),
                 )?;
                 println!("{}", p.display());
+            }
+        },
+        Cmd::Settings { cmd } => match cmd {
+            SettingsCmd::List => {
+                for (k, v) in anxu_core::settings::list_settings(conn)? {
+                    println!("{k}\t{v}");
+                }
+            }
+            SettingsCmd::Get { key } => match anxu_core::settings::get_setting(conn, &key)? {
+                Some(v) => println!("{v}"),
+                None => println!("(未设置)"),
+            },
+            SettingsCmd::Set { key, value } => {
+                anxu_core::settings::set_setting(conn, &key, &value)?;
+                println!("{key} = {value}");
+            }
+            SettingsCmd::Theme => println!("{}", anxu_core::settings::theme(conn)?),
+            SettingsCmd::SetTheme { value } => {
+                println!("{}", anxu_core::settings::set_theme(conn, &value)?)
+            }
+            SettingsCmd::Limits => {
+                for (name, used, limit) in anxu_core::settings::limit_usage(conn)? {
+                    println!("{name}\t{used}/{limit}");
+                }
+            }
+            SettingsCmd::Backup { path } => {
+                anxu_core::settings::backup_to(conn, std::path::Path::new(&path))?;
+                println!("backup -> {path}");
             }
         },
     }

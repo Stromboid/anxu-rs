@@ -51,3 +51,13 @@ Decision:
 - 附件与缩略图：`attachments::save_bytes` 按内容 sha256 前 16 位命名（幂等）、`import_file` 复制外部文件、`prune_attachments` 删除不在保留集里的文件、`image_thumbnail` 用 image crate 缩到长边 200px 的 PNG 缓存。
 - `file_lists` 补全：rename、by-anchor、cascade delete（删清单同时软删条目）、item set、count。
 Consequences: 40 张里 36 张已建（剩 local_state / sync_incoming / sync_outbox 属 M5 云同步）；新增 image crate 依赖（只开 png/jpeg 特性）。
+## ADR-008: M4 界面——终端 TUI（ratatui）而非 Tauri GUI
+Status: accepted (2026-12-20)
+Context: 原版是 Tauri 2 + React 的 14 路由桌面应用；重写已用 Rust 做完数据层（M0–M3）。ROADMAP 4.1 建议「先 TUI，快」。
+Decision:
+- 选 **终端 TUI**：新增 workspace crate `crates/anxu-tui`（bin `anxu-tui`），依赖 ratatui 0.30 + crossterm 0.29；`--db <path>` 同 `anxu` 约定（默认 ./anxu.db）。
+- 9 个页面：工作台 / 项目 / 待办 / 知识库 / 资料库 / 通讯录 / 评审 / 画布 / 设置（对应原版 14 路由里的核心页）。
+- 按键：Tab/→ 下一页，← 上一页，↑↓/j/k 选择，Enter 详情面板，f 待办筛选（全部/未完成/已完成），画布页 n/p 切项目，r 刷新，t 切主题（system→light→dark），b 备份（VACUUM INTO，写 lastBackup），q 退出。
+- 设置页 + `anxu-core::settings` 模块：app_settings 读写、theme、免费版限额 `FREE_LIMITS`（projects 5 / subprojects 5 / docs 20 / libraryItems 30 / reviews 10 / versionGroups 10 / shapes 3 / projectTypes 2，来自 report §4.4）与 `limit_usage` 用量、`backup_to`（VACUUM INTO 一次性备份，不接受已存在的目标）。CLI 新增 `anxu settings list|get|set|theme|set-theme|limits|backup`。
+- 状态（state.rs）与渲染（ui.rs）分离：`App::rows()` / `detail_lines()` 为纯数据可单测；渲染用 ratatui `TestBackend` 断言。
+Consequences: 不做 Tauri / WebView；14 路由里的 地图 / 案头 / 附近同事 / 智能体 / 笔记 等页面不在本轮（画布与工作台做了）。新增依赖：ratatui、crossterm。TUI 测试 11 条 + settings 3 条，`cargo test --workspace` 44 passed。
