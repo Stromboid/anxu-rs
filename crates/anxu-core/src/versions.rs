@@ -132,3 +132,45 @@ pub fn delete_knowledge_version(conn: &Connection, id: &str) -> Result<()> {
     )?;
     Ok(())
 }
+
+// -------- M2.2: 知识库版本快照 + 回滚 --------
+
+/// M2.2：给当前文档正文打一个快照（不传 content 时自动取 knowledge_docs 当前 content / content_text）。
+pub fn snapshot_knowledge_doc(
+    conn: &Connection,
+    doc_id: &str,
+    name: Option<&str>,
+) -> Result<KnowledgeVersion> {
+    let (content, content_text): (Option<String>, String) = conn.query_row(
+        "SELECT content, content_text FROM knowledge_docs WHERE id=?1 AND deleted_at IS NULL",
+        [doc_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    add_knowledge_version(conn, doc_id, content.as_deref(), &content_text, name)
+}
+
+/// M2.2：把文档回滚到某个快照（写回 content / content_text，并返回文档）。
+pub fn restore_knowledge_version(
+    conn: &Connection,
+    version_id: &str,
+) -> Result<crate::models::KnowledgeDoc> {
+    let kv = get_knowledge_version(conn, version_id)?;
+    conn.execute(
+        "UPDATE knowledge_docs SET content=?2, content_text=?3, updated_at=?4 WHERE id=?1",
+        params![kv.doc_id, kv.content, kv.content_text, now()],
+    )?;
+    crate::knowledge::get(conn, &kv.doc_id)
+}
+
+/// M2.2：改名（name）。
+pub fn rename_knowledge_version(
+    conn: &Connection,
+    id: &str,
+    name: &str,
+) -> Result<KnowledgeVersion> {
+    conn.execute(
+        "UPDATE knowledge_versions SET name=?2, updated_at=?3 WHERE id=?1",
+        params![id, name, now()],
+    )?;
+    get_knowledge_version(conn, id)
+}

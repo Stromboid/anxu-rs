@@ -9,7 +9,7 @@ Consequences: 无 GUI、无同步/网络功能；后续可以在此之上加 Htt
 ## ADR-002: 数据层用 SQLite（rusqlite bundled）
 Status: accepted (2026-12-20)
 Context: 原版数据文件是 SQLite（sqlx），40 张表、63 个迁移；字段名是事实标准。
-Decision: rusqlite 0.37 + bundled SQLite；schema 用 `execute_batch` 建表（IF NOT EXISTS）。只建已实现的 27 张表（M0 10 张 + M1 17 张）。
+Decision: rusqlite 0.37 + bundled SQLite；schema 用 `execute_batch` 建表（IF NOT EXISTS）。只建已实现的 28 张表（M0 10 张 + M1 17 张 + M2 review_participants）。
 Consequences: 不需要 sqlx 的异步与编译期检查；单文件数据库方便分发。
 
 ## ADR-003: 沿用原版字段名、约束与软删除
@@ -29,3 +29,14 @@ Status: accepted (2026-12-20)
 Context: 用户要求「在 GitHub 上构建一个新仓库，用 Rust 重写本项目」。
 Decision: 新建公开仓库 `735876214/anxu-rs`，本地 clone 位于 `C:\Users\qingr\WorkBuddy\codebudy\anxu-rs`。
 Consequences: 见 GitHub。
+
+## ADR-006: M2 内容与协作语义
+Status: accepted (2026-12-20)
+Context: M1 建好了表但行为上仍缺「树 / 版本 / 状态流转 / 筛选 / 提醒」。
+Decision:
+- 知识库文档树：`knowledge add --parent`、`move`（`--to-root`）、`sort`、`rename`、`icon`、`children`、`delete`；`set_parent` 拒绝成环（挂到自己或后代）。
+- 知识库版本：`knowledge version add` 不带 content 时自动快照当前 `content`/`content_text`；`restore` 写回文档并返回；`rename`。
+- 评审：`review status` 只接受 pending/passed/conditional/failed；`review participant add|list|set|delete`，contact_id（外部）与 person_id（内部）二选一（都有或都没有拒绝）。
+- 资料库：`library list --type-id --status --category` 过滤；tags 要求 JSON 数组文本（``[...]``）。
+- 待办：`remind_ack`/`remind_snooze` 可写；`todo sub`/`children` 子待办；`todo ack`/`snooze` 提醒操作。
+Consequences: 新增 review_participants 表（40 张中已实现 28 张）；无 UI。

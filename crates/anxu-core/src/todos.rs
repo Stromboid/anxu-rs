@@ -121,6 +121,9 @@ pub struct TodoPatch {
     pub tags: Option<String>,
     pub parent_id: Option<String>,
     pub remind: Option<String>,
+    /// M2.5: 提醒确认时间 / 稍后提醒时间
+    pub remind_ack: Option<String>,
+    pub remind_snooze: Option<String>,
 }
 
 pub fn set_fields(conn: &Connection, id: &str, patch: &TodoPatch) -> Result<Todo> {
@@ -170,6 +173,12 @@ pub fn set_fields(conn: &Connection, id: &str, patch: &TodoPatch) -> Result<Todo
     }
     if patch.remind.is_some() {
         sets.push("remind=?");
+    }
+    if patch.remind_ack.is_some() {
+        sets.push("remind_ack=?");
+    }
+    if patch.remind_snooze.is_some() {
+        sets.push("remind_snooze=?");
     }
     if sets.is_empty() {
         return get(conn, id);
@@ -224,9 +233,64 @@ pub fn set_fields(conn: &Connection, id: &str, patch: &TodoPatch) -> Result<Todo
     if let Some(v) = &patch.remind {
         vals.push(Box::new(v.clone()));
     }
+    if let Some(v) = &patch.remind_ack {
+        vals.push(Box::new(v.clone()));
+    }
+    if let Some(v) = &patch.remind_snooze {
+        vals.push(Box::new(v.clone()));
+    }
     vals.push(Box::new(now()));
     vals.push(Box::new(id.to_string()));
     let refs: Vec<&dyn rusqlite::types::ToSql> = vals.iter().map(|b| b.as_ref()).collect();
     conn.execute(&sql, refs.as_slice())?;
     get(conn, id)
+}
+
+// -------- M2.5: 子待办 / 提醒确认 --------
+
+/// M2.5：给父待办建一个子待办（等价于 add 后 set parent_id）。
+pub fn add_subtask(conn: &Connection, parent_id: &str, title: &str) -> Result<Todo> {
+    let parent = get(conn, parent_id)?;
+    let t = add(conn, title, parent.project_id.as_deref())?;
+    set_fields(
+        conn,
+        &t.id,
+        &TodoPatch {
+            parent_id: Some(parent_id.to_string()),
+            ..Default::default()
+        },
+    )
+}
+
+/// M2.5：列出某个父待办的直接子待办。
+pub fn list_children(conn: &Connection, parent_id: &str) -> Result<Vec<Todo>> {
+    let mut st = conn.prepare(&format!(
+        "SELECT {COLS} FROM todos WHERE deleted_at IS NULL AND parent_id=?1 ORDER BY sort_order, created_at"
+    ))?;
+    let rows = st.query_map([parent_id], row_to_todo)?;
+    Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+}
+
+/// M2.5：确认提醒（写 remind_ack）。
+pub fn ack_remind(conn: &Connection, id: &str) -> Result<Todo> {
+    set_fields(
+        conn,
+        id,
+        &TodoPatch {
+            remind_ack: Some(now()),
+            ..Default::default()
+        },
+    )
+}
+
+/// M2.5：稍后提醒（写 remind_snooze）。
+pub fn snooze_remind(conn: &Connection, id: &str, until: &str) -> Result<Todo> {
+    set_fields(
+        conn,
+        id,
+        &TodoPatch {
+            remind_snooze: Some(until.to_string()),
+            ..Default::default()
+        },
+    )
 }

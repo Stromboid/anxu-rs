@@ -163,6 +163,20 @@ pub struct Person {
     pub updated_at: String,
 }
 
+/// M2.3：评审参与人 review_participants。contact_id（外部联系人）与 person_id（本单位人员）二选一。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReviewParticipant {
+    pub id: String,
+    pub review_id: String,
+    pub contact_id: Option<String>,
+    pub person_id: Option<String>,
+    pub roles: String,
+    pub note: Option<String>,
+    pub sort_order: f64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
 /// project_members：项目 ↔ 人员（role 为角色名）。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProjectMember {

@@ -46,9 +46,11 @@
 | 1.5 | `topics`、`web_links`、`quick_notes`、`schedule_links` | 4 张 | 1 d |
 | 1.6 | `content_marks`、`content_receipts`、`deliveries`、`delivery_items`、`file_lists`、`file_list_items` | 6 张 | 0.5 d |
 
-**退出标准**：40 张表里可独立于文件系统的部分全部建表 + 基础 CRUD；覆盖率 10 → 27 张（本阶段新增 17 张）。余下 13 张：`review_participants`（M2.3）、画布 5 张 + file_refs/storage_locations/desk_items（M3）、3 张同步表 + `_sqlx_migrations`（M5）。
+**退出标准**：40 张表里可独立于文件系统的部分全部建表 + 基础 CRUD；覆盖率 10 → 27 张（本阶段新增 17 张）。余下 13 张：`review_participants`（M2.3 已补，见 M2）、画布 5 张 + file_refs/storage_locations/desk_items（M3）、3 张同步表 + `_sqlx_migrations`（M5）。
 
 ## M2 · 内容与协作（6 d）
+
+> 状态：**已完成**（M2.1–M2.5 全部落地，新增 review_participants 表 + 树/版本/流转/筛选/提醒；`cargo test` 25 passed）。
 
 | # | 事项 | 说明 | 估时 |
 |---|---|---|---|
@@ -59,6 +61,8 @@
 | 2.5 | 待办增强 | 提醒 remind/remind_ack/remind_snooze、子待办 parent_id、tags、assignees | 1.5 d |
 
 **退出标准**：FUNCTIONAL-GAP §4 表里的「行为差异」逐条消除（不含文件/画布）。
+
+**完成情况**：2.1 文档树（add --parent / move / sort / rename / icon / children / delete）；2.2 快照 + 回滚（knowledge version add 自动快照 / restore / rename）；2.3 评审（review status 校验、review participant CRUD、review_participants 表）；2.4 资料库（list --type-id/--status/--category、tags 校验）；2.5 待办（remind_ack / remind_snooze、todo sub/children/ack/snooze）。
 
 ## M3 · 画布与文件（7 d）
 

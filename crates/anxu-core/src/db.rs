@@ -143,6 +143,18 @@ CREATE TABLE IF NOT EXISTS project_reviews (
   updated_at TEXT NOT NULL,
   deleted_at TEXT
 );
+CREATE TABLE IF NOT EXISTS review_participants (
+  id TEXT PRIMARY KEY,
+  review_id TEXT NOT NULL REFERENCES project_reviews(id),
+  contact_id TEXT REFERENCES contacts(id),
+  person_id TEXT REFERENCES people(id),
+  roles TEXT NOT NULL DEFAULT '[]',
+  note TEXT,
+  sort_order REAL NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
 CREATE TABLE IF NOT EXISTS version_groups (
   id TEXT PRIMARY KEY,
   project_id TEXT NOT NULL REFERENCES projects(id),

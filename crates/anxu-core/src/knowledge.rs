@@ -78,3 +78,94 @@ pub fn set_icon_cover(
     )?;
     get(conn, id)
 }
+
+// -------- M2.1: 知识库文档树 --------
+
+/// M2.1：改文档的父节点（`parent_id=None` 表示移到根）。
+/// 会拒绝把文档挂到自己或自己的后代下面（避免成环）。
+pub fn set_parent(conn: &Connection, id: &str, parent_id: Option<&str>) -> Result<KnowledgeDoc> {
+    let _ = get(conn, id)?;
+    if let Some(pid) = parent_id {
+        if pid == id {
+            return Err(AnxuError::Invalid("parent_id 不能是自己".into()));
+        }
+        // 沿 parent 链上溯，若遇到 id 说明 pid 是 id 的后代
+        let mut cur = Some(pid.to_string());
+        let mut guard = 0;
+        while let Some(c) = cur {
+            guard += 1;
+            if guard > 10_000 {
+                return Err(AnxuError::Invalid("parent 链过深（疑似成环）".into()));
+            }
+            if c == id {
+                return Err(AnxuError::Invalid("parent_id 不能是自己的后代".into()));
+            }
+            let next: Option<String> = conn
+                .query_row(
+                    "SELECT parent_id FROM knowledge_docs WHERE id=?1 AND deleted_at IS NULL",
+                    [&c],
+                    |r| r.get(0),
+                )
+                .map_err(|_| AnxuError::NotFound(format!("knowledge doc {c}")))?;
+            cur = next;
+        }
+    }
+    conn.execute(
+        "UPDATE knowledge_docs SET parent_id=?2, updated_at=?3 WHERE id=?1",
+        params![id, parent_id, now()],
+    )?;
+    get(conn, id)
+}
+
+/// M2.1：设置文档排序值。
+pub fn set_sort_order(conn: &Connection, id: &str, sort_order: f64) -> Result<KnowledgeDoc> {
+    conn.execute(
+        "UPDATE knowledge_docs SET sort_order=?2, updated_at=?3 WHERE id=?1",
+        params![id, sort_order, now()],
+    )?;
+    get(conn, id)
+}
+
+/// M2.1：改标题。
+pub fn set_title(conn: &Connection, id: &str, title: &str) -> Result<KnowledgeDoc> {
+    conn.execute(
+        "UPDATE knowledge_docs SET title=?2, updated_at=?3 WHERE id=?1",
+        params![id, title, now()],
+    )?;
+    get(conn, id)
+}
+
+/// M2.1：某文档的直接子文档（按 sort_order）。
+pub fn children(conn: &Connection, parent_id: Option<&str>) -> Result<Vec<KnowledgeDoc>> {
+    let mut out = Vec::new();
+    match parent_id {
+        Some(pid) => {
+            let mut st = conn.prepare(&format!(
+                "SELECT {COLS} FROM knowledge_docs WHERE deleted_at IS NULL AND parent_id=?1 ORDER BY sort_order, created_at"
+            ))?;
+            let rows = st.query_map([pid], row_to_doc)?;
+            for r in rows {
+                out.push(r?);
+            }
+        }
+        None => {
+            let mut st = conn.prepare(&format!(
+                "SELECT {COLS} FROM knowledge_docs WHERE deleted_at IS NULL AND parent_id IS NULL ORDER BY sort_order, created_at"
+            ))?;
+            let rows = st.query_map([], row_to_doc)?;
+            for r in rows {
+                out.push(r?);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// M2.1：软删除一篇文档。
+pub fn soft_delete(conn: &Connection, id: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE knowledge_docs SET deleted_at=?2, updated_at=?2 WHERE id=?1",
+        params![id, now()],
+    )?;
+    Ok(())
+}

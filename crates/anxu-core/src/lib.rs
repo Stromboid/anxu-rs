@@ -401,7 +401,11 @@ mod tests {
         ] {
             assert!(names.contains(&t.to_string()), "缺表 {t}");
         }
-        assert_eq!(names.len(), 27, "10 原有 + 17 新增");
+        assert_eq!(
+            names.len(),
+            28,
+            "10 原有 + 17 (M1) + 1 (M2 review_participants)"
+        );
     }
 
     #[test]
@@ -580,5 +584,160 @@ mod tests {
             file_lists::list_file_list_items(&c, &fl.id).unwrap().len(),
             1
         );
+    }
+
+    // -------- M2: 内容与协作 --------
+
+    #[test]
+    fn m2_knowledge_tree() {
+        let c = db::open_in_memory().unwrap();
+        let root = knowledge::add(&c, "根文档", None).unwrap();
+        let child = knowledge::add(&c, "子文档", Some(&root.id)).unwrap();
+        assert_eq!(child.parent_id.as_deref(), Some(root.id.as_str()));
+        let grand = knowledge::add(&c, "孙文档", Some(&child.id)).unwrap();
+        assert_eq!(knowledge::children(&c, Some(&root.id)).unwrap().len(), 1);
+        assert_eq!(knowledge::children(&c, None).unwrap().len(), 1);
+        // 不能挂到自己或后代
+        assert!(knowledge::set_parent(&c, &root.id, Some(&root.id)).is_err());
+        assert!(knowledge::set_parent(&c, &root.id, Some(&grand.id)).is_err());
+        // 移到根
+        let moved = knowledge::set_parent(&c, &grand.id, None).unwrap();
+        assert!(moved.parent_id.is_none());
+        // 排序 / 改名 / icon
+        let s = knowledge::set_sort_order(&c, &child.id, 5.0).unwrap();
+        assert_eq!(s.sort_order, 5.0);
+        assert_eq!(
+            knowledge::set_title(&c, &child.id, "新标题").unwrap().title,
+            "新标题"
+        );
+        let ic = knowledge::set_icon_cover(&c, &child.id, Some("📄"), Some("c.png")).unwrap();
+        assert_eq!(ic.icon.as_deref(), Some("📄"));
+        // 删除
+        knowledge::soft_delete(&c, &grand.id).unwrap();
+        assert!(knowledge::get(&c, &grand.id).is_err());
+    }
+
+    #[test]
+    fn m2_knowledge_versions_snapshot_and_restore() {
+        let c = db::open_in_memory().unwrap();
+        let d = knowledge::add(&c, "有版本", None).unwrap();
+        knowledge::set_content(&c, &d.id, "v1-json", "第一版").unwrap();
+        let snap = versions::snapshot_knowledge_doc(&c, &d.id, Some("第一版快照")).unwrap();
+        assert_eq!(snap.content_text, "第一版");
+        knowledge::set_content(&c, &d.id, "v2-json", "第二版").unwrap();
+        assert_eq!(knowledge::get(&c, &d.id).unwrap().content_text, "第二版");
+        let back = versions::restore_knowledge_version(&c, &snap.id).unwrap();
+        assert_eq!(back.content_text, "第一版");
+        assert_eq!(back.content.as_deref(), Some("v1-json"));
+        let ren = versions::rename_knowledge_version(&c, &snap.id, "改名").unwrap();
+        assert_eq!(ren.name.as_deref(), Some("改名"));
+    }
+
+    #[test]
+    fn m2_review_status_and_participants() {
+        let c = db::open_in_memory().unwrap();
+        let p = projects::add(&c, "评审项目", None, None).unwrap();
+        let rv = reviews::add(&c, &p.id, "局审").unwrap();
+        assert_eq!(rv.status, "pending");
+        assert_eq!(
+            reviews::set_status(&c, &rv.id, "passed").unwrap().status,
+            "passed"
+        );
+        assert!(reviews::set_status(&c, &rv.id, "bogus").is_err());
+        assert_eq!(
+            reviews::set_status(&c, &rv.id, "conditional")
+                .unwrap()
+                .status,
+            "conditional"
+        );
+        let org = contacts::add_org(&c, "专家单位").unwrap();
+        let ct = contacts::add_contact(&c, "专家甲", None, Some(&org.id)).unwrap();
+        let pt = people::add(&c, "汇报人乙", None, None).unwrap();
+        let a = reviews::add_participant(
+            &c,
+            &rv.id,
+            Some(&ct.id),
+            None,
+            Some(r#"["评审专家"]"#),
+            None,
+        )
+        .unwrap();
+        assert_eq!(a.contact_id.as_deref(), Some(ct.id.as_str()));
+        let b =
+            reviews::add_participant(&c, &rv.id, None, Some(&pt.id), Some(r#"["汇报人"]"#), None)
+                .unwrap();
+        assert_eq!(b.person_id.as_deref(), Some(pt.id.as_str()));
+        // 二选一校验
+        assert!(reviews::add_participant(&c, &rv.id, None, None, None, None).is_err());
+        assert!(
+            reviews::add_participant(&c, &rv.id, Some(&ct.id), Some(&pt.id), None, None).is_err()
+        );
+        assert_eq!(reviews::list_participants(&c, &rv.id).unwrap().len(), 2);
+        let s = reviews::set_participant_fields(
+            &c,
+            &a.id,
+            Some(r#"["组长"]"#),
+            Some("负责"),
+            Some(1.0),
+        )
+        .unwrap();
+        assert_eq!(s.roles, r#"["组长"]"#);
+        reviews::delete_participant(&c, &b.id).unwrap();
+        assert_eq!(reviews::list_participants(&c, &rv.id).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn m2_library_filters_and_tags_validation() {
+        let c = db::open_in_memory().unwrap();
+        let lt = library_types::add(&c, "行业标准").unwrap();
+        let a = library::add(&c, "标准X", Some("JGJ 1"), "国家标准").unwrap();
+        library::set_fields(
+            &c,
+            &a.id,
+            &library::LibraryPatch {
+                type_id: Some(lt.id.clone()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let _b = library::add(&c, "标准Y", Some("JGJ 2"), "地方标准").unwrap();
+        assert_eq!(
+            library::filter(&c, Some(&lt.id), None, None).unwrap().len(),
+            1
+        );
+        assert_eq!(
+            library::filter(&c, None, None, Some("国家标准"))
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(library::filter(&c, None, None, None).unwrap().len(), 2);
+        // tags 必须是 JSON 数组文本
+        assert!(library::validate_tags("not-json").is_err());
+        assert!(library::validate_tags(r#"["a"]"#).is_ok());
+        assert!(library::set_fields(
+            &c,
+            &a.id,
+            &library::LibraryPatch {
+                tags: Some("bad".into()),
+                ..Default::default()
+            }
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn m2_todo_subtasks_reminders() {
+        let c = db::open_in_memory().unwrap();
+        let p = projects::add(&c, "TODO项目", None, None).unwrap();
+        let t = todos::add(&c, "父待办", Some(&p.id)).unwrap();
+        let sub = todos::add_subtask(&c, &t.id, "子待办").unwrap();
+        assert_eq!(sub.parent_id.as_deref(), Some(t.id.as_str()));
+        assert_eq!(sub.project_id.as_deref(), Some(p.id.as_str()));
+        assert_eq!(todos::list_children(&c, &t.id).unwrap().len(), 1);
+        let acked = todos::ack_remind(&c, &t.id).unwrap();
+        assert!(acked.remind_ack.is_some());
+        let sn = todos::snooze_remind(&c, &t.id, "2026-08-01T09:00:00Z").unwrap();
+        assert_eq!(sn.remind_snooze.as_deref(), Some("2026-08-01T09:00:00Z"));
     }
 }

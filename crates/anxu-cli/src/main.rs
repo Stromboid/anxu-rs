@@ -263,12 +263,39 @@ enum TodoCmd {
         parent: Option<String>,
         #[arg(long)]
         remind: Option<String>,
+        /// M2.5: 提醒确认时间（remind_ack）
+        #[arg(long)]
+        remind_ack: Option<String>,
+        /// M2.5: 稍后提醒时间（remind_snooze）
+        #[arg(long)]
+        remind_snooze: Option<String>,
+    },
+    /// M2.5: 给待办加子待办
+    Sub {
+        parent: String,
+        title: String,
+    },
+    /// M2.5: 列出子待办
+    Children {
+        parent: String,
+    },
+    /// M2.5: 确认提醒
+    Ack {
+        id: String,
+    },
+    /// M2.5: 稍后提醒（until 为时间文本）
+    Snooze {
+        id: String,
+        until: String,
     },
 }
 #[derive(Subcommand)]
 enum KnowledgeCmd {
     Add {
         title: String,
+        /// M2.1: 父文档 id（文档树）
+        #[arg(long)]
+        parent: Option<String>,
     },
     List,
     Write {
@@ -278,6 +305,41 @@ enum KnowledgeCmd {
     Search {
         q: String,
     },
+    /// M2.1: 改父节点（父文档 id，空 = 移到根）
+    Move {
+        id: String,
+        #[arg(long)]
+        parent: Option<String>,
+        #[arg(long = "to-root")]
+        to_root: bool,
+    },
+    /// M2.1: 改标题
+    Rename {
+        id: String,
+        title: String,
+    },
+    /// M2.1: 改排序
+    Sort {
+        id: String,
+        order: f64,
+    },
+    /// M2.1: 改 icon / cover
+    Icon {
+        id: String,
+        #[arg(long)]
+        icon: Option<String>,
+        #[arg(long)]
+        cover: Option<String>,
+    },
+    /// M2.1: 列出某父节点下的直接子文档（不给 parent = 根）
+    Children {
+        #[arg(long)]
+        parent: Option<String>,
+    },
+    /// M2.1: 删除文档
+    Delete {
+        id: String,
+    },
     /// 知识库版本（M1）
     Version {
         #[command(subcommand)]
@@ -286,6 +348,7 @@ enum KnowledgeCmd {
 }
 #[derive(Subcommand)]
 enum KnowledgeVersionCmd {
+    /// M2.2: 打快照（不给 content 时自动取文档当前正文）
     Add {
         doc: String,
         #[arg(long)]
@@ -297,6 +360,15 @@ enum KnowledgeVersionCmd {
     },
     List {
         doc: String,
+    },
+    /// M2.2: 回滚到某个快照
+    Restore {
+        id: String,
+    },
+    /// M2.2: 给快照改名
+    Rename {
+        id: String,
+        name: String,
     },
 }
 #[derive(Subcommand)]
@@ -345,7 +417,15 @@ enum LibraryCmd {
         #[arg(long, default_value = "其他")]
         category: String,
     },
-    List,
+    /// M2.4: 列出资料（可按 type / status / category 筛选）
+    List {
+        #[arg(long)]
+        type_id: Option<String>,
+        #[arg(long)]
+        status: Option<String>,
+        #[arg(long)]
+        category: Option<String>,
+    },
     Search {
         q: String,
     },
@@ -401,6 +481,47 @@ enum ReviewCmd {
         opinion: Option<String>,
         #[arg(long)]
         sort_order: Option<f64>,
+    },
+    /// M2.3: 校验并设置评审状态（pending/passed/conditional/failed）
+    Status {
+        id: String,
+        status: String,
+    },
+    /// M2.3: 评审参与人
+    Participant {
+        #[command(subcommand)]
+        cmd: ReviewParticipantCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum ReviewParticipantCmd {
+    /// M2.3: 加参与人（--contact 外部联系人或 --person 本单位人员，二选一）
+    Add {
+        review: String,
+        #[arg(long)]
+        contact: Option<String>,
+        #[arg(long)]
+        person: Option<String>,
+        #[arg(long)]
+        roles: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+    },
+    List {
+        review: String,
+    },
+    Set {
+        id: String,
+        #[arg(long)]
+        roles: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+        #[arg(long)]
+        sort_order: Option<f64>,
+    },
+    Delete {
+        id: String,
     },
 }
 
@@ -849,6 +970,8 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                 tags,
                 parent,
                 remind,
+                remind_ack,
+                remind_snooze,
             } => println!(
                 "{}",
                 serde_json::to_string(&anxu_core::todos::set_fields(
@@ -870,14 +993,37 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                         tags,
                         parent_id: parent,
                         remind,
+                        remind_ack,
+                        remind_snooze,
                     }
                 )?)?
             ),
+            TodoCmd::Sub { parent, title } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::todos::add_subtask(conn, &parent, &title)?)?
+            ),
+            TodoCmd::Children { parent } => {
+                for t in anxu_core::todos::list_children(conn, &parent)? {
+                    println!("{}\t{}\t{}", t.id, t.title, if t.done { "✓" } else { "·" });
+                }
+            }
+            TodoCmd::Ack { id } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::todos::ack_remind(conn, &id)?)?
+            ),
+            TodoCmd::Snooze { id, until } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::todos::snooze_remind(conn, &id, &until)?)?
+            ),
         },
         Cmd::Knowledge { cmd } => match cmd {
-            KnowledgeCmd::Add { title } => println!(
+            KnowledgeCmd::Add { title, parent } => println!(
                 "{}",
-                serde_json::to_string(&anxu_core::knowledge::add(conn, &title, None)?)?
+                serde_json::to_string(&anxu_core::knowledge::add(
+                    conn,
+                    &title,
+                    parent.as_deref()
+                )?)?
             ),
             KnowledgeCmd::List => {
                 for d in anxu_core::knowledge::list(conn)? {
@@ -893,27 +1039,80 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     println!("{}\t{}", d.id, d.title);
                 }
             }
+            KnowledgeCmd::Move {
+                id,
+                parent,
+                to_root,
+            } => {
+                let p = if to_root { None } else { parent.as_deref() };
+                println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::knowledge::set_parent(conn, &id, p)?)?
+                );
+            }
+            KnowledgeCmd::Rename { id, title } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::knowledge::set_title(conn, &id, &title)?)?
+            ),
+            KnowledgeCmd::Sort { id, order } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::knowledge::set_sort_order(conn, &id, order)?)?
+            ),
+            KnowledgeCmd::Icon { id, icon, cover } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::knowledge::set_icon_cover(
+                    conn,
+                    &id,
+                    icon.as_deref(),
+                    cover.as_deref()
+                )?)?
+            ),
+            KnowledgeCmd::Children { parent } => {
+                for d in anxu_core::knowledge::children(conn, parent.as_deref())? {
+                    println!("{}\t{}", d.id, d.title);
+                }
+            }
+            KnowledgeCmd::Delete { id } => {
+                anxu_core::knowledge::soft_delete(conn, &id)?;
+                println!("deleted {id}");
+            }
             KnowledgeCmd::Version { cmd } => match cmd {
                 KnowledgeVersionCmd::Add {
                     doc,
                     name,
                     content,
                     content_text,
-                } => println!(
-                    "{}",
-                    serde_json::to_string(&anxu_core::versions::add_knowledge_version(
-                        conn,
-                        &doc,
-                        content.as_deref(),
-                        content_text.as_deref().unwrap_or(""),
-                        name.as_deref()
-                    )?)?
-                ),
+                } => {
+                    let kv = if content.is_none() && content_text.is_none() {
+                        anxu_core::versions::snapshot_knowledge_doc(conn, &doc, name.as_deref())?
+                    } else {
+                        anxu_core::versions::add_knowledge_version(
+                            conn,
+                            &doc,
+                            content.as_deref(),
+                            content_text.as_deref().unwrap_or(""),
+                            name.as_deref(),
+                        )?
+                    };
+                    println!("{}", serde_json::to_string(&kv)?);
+                }
                 KnowledgeVersionCmd::List { doc } => {
                     for v in anxu_core::versions::list_knowledge_versions(conn, &doc)? {
                         println!("{}\t{}", v.id, v.name.unwrap_or_default());
                     }
                 }
+                KnowledgeVersionCmd::Restore { id } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::versions::restore_knowledge_version(
+                        conn, &id
+                    )?)?
+                ),
+                KnowledgeVersionCmd::Rename { id, name } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::versions::rename_knowledge_version(
+                        conn, &id, &name
+                    )?)?
+                ),
             },
         },
         Cmd::Contact { cmd } => match cmd {
@@ -979,8 +1178,17 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     &category
                 )?)?
             ),
-            LibraryCmd::List => {
-                for i in anxu_core::library::list(conn)? {
+            LibraryCmd::List {
+                type_id,
+                status,
+                category,
+            } => {
+                for i in anxu_core::library::filter(
+                    conn,
+                    type_id.as_deref(),
+                    status.as_deref(),
+                    category.as_deref(),
+                )? {
                     println!("{}\t{}\t{}", i.id, i.code.unwrap_or_default(), i.title);
                 }
             }
@@ -1056,6 +1264,59 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     }
                 )?)?
             ),
+            ReviewCmd::Status { id, status } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::reviews::set_status(conn, &id, &status)?)?
+            ),
+            ReviewCmd::Participant { cmd } => match cmd {
+                ReviewParticipantCmd::Add {
+                    review,
+                    contact,
+                    person,
+                    roles,
+                    note,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::reviews::add_participant(
+                        conn,
+                        &review,
+                        contact.as_deref(),
+                        person.as_deref(),
+                        roles.as_deref(),
+                        note.as_deref()
+                    )?)?
+                ),
+                ReviewParticipantCmd::List { review } => {
+                    for p in anxu_core::reviews::list_participants(conn, &review)? {
+                        println!(
+                            "{}\t{}\t{}\t{}",
+                            p.id,
+                            p.contact_id.unwrap_or_default(),
+                            p.person_id.unwrap_or_default(),
+                            p.roles
+                        );
+                    }
+                }
+                ReviewParticipantCmd::Set {
+                    id,
+                    roles,
+                    note,
+                    sort_order,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::reviews::set_participant_fields(
+                        conn,
+                        &id,
+                        roles.as_deref(),
+                        note.as_deref(),
+                        sort_order
+                    )?)?
+                ),
+                ReviewParticipantCmd::Delete { id } => {
+                    anxu_core::reviews::delete_participant(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
         },
         Cmd::Person { cmd } => match cmd {
             PersonCmd::Add { name, phone, email } => println!(

@@ -60,6 +60,49 @@ pub fn list(conn: &Connection) -> Result<Vec<LibraryItem>> {
     Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
 }
 
+/// M2.4：按筛选条件列出资料（type / status / category / tags 都能筛）。
+/// 全部为 None 时等价于 list()。
+pub fn filter(
+    conn: &Connection,
+    type_id: Option<&str>,
+    status: Option<&str>,
+    category: Option<&str>,
+) -> Result<Vec<LibraryItem>> {
+    let mut sql = format!("SELECT {COLS} FROM library_items WHERE deleted_at IS NULL");
+    let mut vals: Vec<String> = Vec::new();
+    if let Some(t) = type_id {
+        vals.push(t.to_string());
+        sql.push_str(&format!(" AND type_id=?{}", vals.len()));
+    }
+    if let Some(s) = status {
+        vals.push(s.to_string());
+        sql.push_str(&format!(" AND status=?{}", vals.len()));
+    }
+    if let Some(c) = category {
+        vals.push(c.to_string());
+        sql.push_str(&format!(" AND category=?{}", vals.len()));
+    }
+    sql.push_str(" ORDER BY category, code");
+    let mut st = conn.prepare(&sql)?;
+    let refs: Vec<&dyn rusqlite::types::ToSql> = vals
+        .iter()
+        .map(|s| s as &dyn rusqlite::types::ToSql)
+        .collect();
+    let rows = st.query_map(refs.as_slice(), row_to_item)?;
+    Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+}
+
+/// M2.4：tags 必须是 JSON 数组文本（`[...]`），否则拒绝写入。
+pub fn validate_tags(tags: &str) -> Result<()> {
+    let t = tags.trim();
+    if !(t.starts_with('[') && t.ends_with(']')) {
+        return Err(AnxuError::Invalid(format!(
+            "tags 需为 JSON 数组文本: {tags}"
+        )));
+    }
+    Ok(())
+}
+
 pub fn search(conn: &Connection, q: &str) -> Result<Vec<LibraryItem>> {
     let pat = format!("%{q}%");
     let mut st = conn.prepare(&format!("SELECT {COLS} FROM library_items WHERE deleted_at IS NULL AND (title LIKE ?1 OR code LIKE ?1) ORDER BY code"))?;
@@ -91,6 +134,9 @@ pub fn set_fields(conn: &Connection, id: &str, patch: &LibraryPatch) -> Result<L
         if !["current", "abolished", "replaced"].contains(&s.as_str()) {
             return Err(AnxuError::Invalid(format!("status: {s}")));
         }
+    }
+    if let Some(t) = &patch.tags {
+        validate_tags(t)?;
     }
     let mut sets: Vec<&str> = Vec::new();
     if patch.title.is_some() {

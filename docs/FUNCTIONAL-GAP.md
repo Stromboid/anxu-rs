@@ -28,7 +28,7 @@
 
 ## 2. 整块缺失的功能（原版有、重写没有）
 
-> 本节是 M0 之前（基线 `7d34a4f`）的快照。**M1 已补齐其中 17 张表**（people / project_members / project_contacts / project_library / version_members / knowledge_versions / library_types / topics / web_links / quick_notes / schedule_links / content_marks / content_receipts / deliveries / delivery_items / file_lists / file_list_items，含基础 CRUD 与 CLI）；其余仍待后续阶段。
+> 本节是 M0 之前（基线 `7d34a4f`）的快照。**M1 已补齐其中 17 张表**（people / project_members / project_contacts / project_library / version_members / knowledge_versions / library_types / topics / web_links / quick_notes / schedule_links / content_marks / content_receipts / deliveries / delivery_items / file_lists / file_list_items，含基础 CRUD 与 CLI）；**M2 已补 review_participants 表 + 文档树 / 版本 / 评审流转 / 资料库筛选 / 待办提醒（28/40 张表）**；其余仍待后续阶段。
 
 | 原版能力 | 证据 | 状态 |
 |---|---|---|
@@ -42,7 +42,7 @@
 | 云同步：/v1/sync/push|pull、sync_outbox / sync_incoming（141 个触发器）、local_state | report §4.5、第二轮 D | 未实现 |
 | 账号 + E2E：PBKDF2-SHA256 600000 次 + AES-GCM、recovery、keyVersion | 第二轮 C | 未实现 |
 | 内置 MCP 服务（端口 37300，mcp_* 7 命令）、智能体页面 | report §4.5、第二轮 E | 未实现 |
-| 评审参与人 review_participants、评审日期/地点/意见 | project_reviews 只写 level/status | 未实现 |
+| 评审参与人 review_participants、评审日期/地点/意见 | project_reviews 只写 level/status | M2 已实现（review status + participant，28 张表） |
 | 免费版限额（projects 5…）/付费/试用/兑换码 | 第二轮 F | 未实现 |
 | 自动更新（updater / minisign）/托盘 / 快捷键 / 自启 / 窗口状态 | report §4.2 | 未实现 |
 | topics、web_links、deliveries、delivery_items、quick_notes、schedule_links、content_marks、content_receipts、file_lists、canvas_* 等 30 张表 | projecthub-copy.db 实测 40 表 | 未实现 |

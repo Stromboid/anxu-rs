@@ -7,13 +7,13 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
      │
      └─ anxu-core      领域模型 + SQLite 持久层（rusqlite, bundled）
             ├── models.rs     Project / Todo / KnowledgeDoc / Contact / LibraryItem / Review …
-            ├── db.rs         SCHEMA（27 张表）· open / open_in_memory · migrate
+            ├── db.rs         SCHEMA（28 张表）· open / open_in_memory · migrate
             ├── projects.rs   add · get · list · set_progress · set_status · soft_delete
             ├── todos.rs      add · get · list · set_done · pending_count
             ├── knowledge.rs  add · get · list · set_content · search
             ├── contacts.rs   add_org · add_contact · list_contacts
             ├── library.rs    add · get · list · search
-            ├── reviews.rs    add · list_for_project
+            ├── reviews.rs    add · list_for_project · set_status · 评审参与人 CRUD
             ├── people.rs · project_links.rs · versions.rs · library_types.rs
             ├── topics.rs · quick_notes.rs · schedule_links.rs
             ├── deliveries.rs · file_lists.rs · content.rs · version_groups.rs  (M1 新 17 张表)
@@ -22,7 +22,7 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
 
 ## 设计要点
 
-- **单一数据文件**：`anxu.db`（SQLite，WAL 模式，外键 ON）。表名/列名来自对案序 2.4.1 `projecthub.db` 的逆向（40 张表）；本重写目前实现了其中 27 张（M0 时 10 张，M1 新增 17 张）。
+- **单一数据文件**：`anxu.db`（SQLite，WAL 模式，外键 ON）。表名/列名来自对案序 2.4.1 `projecthub.db` 的逆向（40 张表）；本重写目前实现了其中 28 张（M0 时 10 张，M1 新增 17 张，M2 新增 review_participants）。
 - **软删除**：`deleted_at`（TEXT，NULL = 未删除），与原版一致。
 - **ID**：UUID v4 文本。原版也是 TEXT 主键。
 - **时间**：ISO-8601 UTC 字符串 `YYYY-MM-DDTHH:MM:SSZ`，字段 `created_at` / `updated_at`。
@@ -39,7 +39,8 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
 | knowledge_docs | 知识库文档 | parent_id, title, icon, content, content_text, sort_order |
 | organizations / contacts | 通讯录 | name, org_id, title, phone, tel, email, wechat, note |
 | library_items | 资料库 | code, title, category, status, replaced_by, issuer, effective_date, region, tags |
-| project_reviews | 评审 | project_id, stage_id, level, status, note |
+| project_reviews | 评审 | project_id, stage_id, level, status, review_date, location, opinion, sort_order |
+| review_participants | 评审参与人 | review_id, contact_id, person_id, roles, note, sort_order |
 | version_groups | 版本组 | project_id, name |
 | app_settings | 设置 | key, value |
 

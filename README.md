@@ -9,10 +9,10 @@
 
 - **项目**：项目列表 / 进度 / 成交状态（negotiating · won · lost · paused）
 - **待办**：按项目筛选、完成 / 取消完成
-- **知识库**：文档（含 `parent_id` 层级字段）、正文写入、全文搜索（`knowledge add` 暂不接受 `--parent`，文档树见 M2）
+- **知识库**：文档树（`knowledge add --parent` / `move` / `sort` / `icon` / `children`）、正文写入、全文搜索、版本快照与回滚
 - **通讯录**：单位（organizations）+ 联系人（contacts）
 - **资料库**：标准/规范条目（编号、类别、状态）
-- **评审**：项目评审记录（局审 / 部审 …）
+- **评审**：项目评审记录（局审 / 部审 …）、状态流转（pending→passed/conditional/failed）、评审参与人
 - **SQLite 数据文件**：沿用案序 `projecthub.db` 的字段名与约束（`anxu.db`）
 
 ## 安装
@@ -80,6 +80,23 @@ anxu --db anxu.db version member add <GROUP_ID> <PROJECT_ID> /a.dwg a.dwg
 anxu --db anxu.db knowledge version add <DOC_ID> --name v1
 anxu --db anxu.db content mark add <PEER> projects <THEIR_ID> <MINE> <HASH> <VERSION> <AT>
 anxu --db anxu.db content receipt add <PEER> 标题 '{}'
+
+# M2 内容与协作
+anxu --db anxu.db knowledge add "子文档" --parent <DOC_ID>
+anxu --db anxu.db knowledge move <DOC_ID> --parent <NEW_PARENT>   # --to-root 移到根
+anxu --db anxu.db knowledge sort <DOC_ID> 1.5
+anxu --db anxu.db knowledge icon <DOC_ID> --icon 📄 --cover cover.png
+anxu --db anxu.db knowledge children --parent <DOC_ID>
+anxu --db anxu.db knowledge version add <DOC_ID> --name v1      # 自动快照当前正文
+anxu --db anxu.db knowledge version restore <VERSION_ID>
+anxu --db anxu.db review status <REVIEW_ID> passed
+anxu --db anxu.db review participant add <REVIEW_ID> --person <PERSON_ID> --roles '["汇报人"]'
+anxu --db anxu.db review participant add <REVIEW_ID> --contact <CONTACT_ID> --roles '["评审专家"]'
+anxu --db anxu.db library list --type-id <TYPE_ID> --status current --category 国家标准
+anxu --db anxu.db todo sub <PARENT_TODO_ID> "子待办"
+anxu --db anxu.db todo children <PARENT_TODO_ID>
+anxu --db anxu.db todo ack <TODO_ID>
+anxu --db anxu.db todo snooze <TODO_ID> 2026-08-01T09:00:00Z
 ```
 
 ## 目录
@@ -103,7 +120,7 @@ cargo clippy --all-targets -- -D warnings
 | 原版 案序 2.4.1 | 本重写 |
 |---|---|
 | Tauri 2 + React 前端 | 暂无 GUI（纯 Rust CLI） |
-| 40 张表 / 63 个迁移 | 27 张表（M0 10 张 + M1 17 张） |
+| 40 张表 / 63 个迁移 | 28 张表（M0 10 张 + M1 17 张 + M2 1 张） |
 | 111 个 Tauri 命令 | `anxu` 子命令（见 `anxu --help`） |
 | 云同步 / MCP / 局域网 / 评审画布 | 未实现（见 `docs/DECISIONS.md`） |
 
