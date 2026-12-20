@@ -1,0 +1,122 @@
+# anxu-rs 功能补齐排期（Roadmap）
+
+> 依据：`docs/FUNCTIONAL-GAP.md`（2026-12-20 功能差距审查）。基线：anxu-rs `7d34a4f`。
+> 估算单位：**人日**（1 人全职）。假设熟悉本仓库，无外部依赖。
+
+## 总览
+
+| 阶段 | 目标 | 工期 | 累计 |
+|---|---|---|---|
+| M0 · 基线修正 | 文档纠错 + 现有域字段/命令补齐 | 3 d | 3 d |
+| M1 · 数据模型补齐 | 缺列 + 关系表 + 名称类表 | 5 d | 8 d |
+| M2 · 内容与协作 | 知识库树/版本、评审流转、资料库类型与引用 | 6 d | 14 d |
+| M3 · 画布与文件 | 画布五表、file_refs、附件、文件列表 | 7 d | 21 d |
+| M4 · 界面 | TUI 或 Tauri GUI（14 个页面里的核心页） | 10 d | 31 d |
+| M5 · 协作与云 | 局域网 nearby / 云同步 / 账号 E2E / 内置 MCP | 20 d | 51 d |
+
+总计约 **51 人日**（≈ 2.5 个月，1 人）。M0–M2 是「把已覆盖的领域做对」，M3–M5 是实现原版剩下的能力。
+
+---
+
+## M0 · 基线修正（3 d，立刻做）
+
+| # | 事项 | 交付 | 估时 |
+|---|---|---|---|
+| 0.1 | 修文档矛盾：三处「9 张表」→ 10 张；README「知识库文档树」改写 | README/ARCHITECTURE/DECISIONS | 0.2 d |
+| 0.2 | `project_reviews` 缺列：review_date, location, opinion, sort_order；去掉原版没有的 `note`（迁移 `note`→`opinion`） | db.rs + 迁移 | 0.5 d |
+| 0.3 | `app_settings` 加 created_at/updated_at/deleted_at；`projects` 加 owner_id/lng/lat；`knowledge_docs` 加 cover；`contacts` 加 extra | db.rs | 0.5 d |
+| 0.4 | `todos` 补 assignee_id, start_date, progress, stage_id, assignees, remind*, tags, parent_id, start_time, end_time | db.rs | 0.5 d |
+| 0.5 | 既有域补 update 命令：project set（stage/owner/dates/address）、todo set（due_date/priority/important）、contact set、library set（status/replaced_by/issuer） | cli | 1.2 d |
+| 0.6 | 回归测试：每个新字段一条 roundtrip 测试 | tests | 0.6 d |
+
+**退出标准**：`cargo test` 全绿；`docs/FUNCTIONAL-GAP.md` §3 表里的「缺列」全部清零。
+
+## M1 · 数据模型补齐（5 d）
+
+| # | 事项 | 表 | 估时 |
+|---|---|---|---|
+| 1.1 | `people` 人员 + `project_members` 项目成员（role） | 2 张 | 1 d |
+| 1.2 | `project_contacts`（项目↔联系人）、`project_library`（项目↔资料） | 2 张 | 1 d |
+| 1.3 | `version_members`、`knowledge_versions` | 2 张 | 1 d |
+| 1.4 | `library_types`（资料类型）+ `library_items.type_id` 接线 | 1 张 | 0.5 d |
+| 1.5 | `topics`、`web_links`、`quick_notes`、`schedule_links` | 4 张 | 1 d |
+| 1.6 | `content_marks`、`content_receipts`、`deliveries`、`delivery_items`、`file_lists`、`file_list_items` | 6 张 | 0.5 d |
+
+**退出标准**：40 张表里可独立于文件系统的部分全部建表 + 基础 CRUD；覆盖率 10 → 36 张（余下 3 张同步表 + 1 张 _sqlx_migrations 见 M5）。
+
+## M2 · 内容与协作（6 d）
+
+| # | 事项 | 说明 | 估时 |
+|---|---|---|---|
+| 2.1 | 知识库文档树 | `knowledge add --parent`、move、排序、icon/cover | 1 d |
+| 2.2 | 知识库版本 | knowledge_versions 快照 + 回滚命令 | 1 d |
+| 2.3 | 评审全流程 | review status 流转 pending→passed/conditional/failed；review_date/location/opinion；review_participants | 1.5 d |
+| 2.4 | 资料库补全 | tags、issuer、effective_date、region、replaced_by 可写；按类型筛选 | 1 d |
+| 2.5 | 待办增强 | 提醒 remind/remind_ack/remind_snooze、子待办 parent_id、tags、assignees | 1.5 d |
+
+**退出标准**：FUNCTIONAL-GAP §4 表里的「行为差异」逐条消除（不含文件/画布）。
+
+## M3 · 画布与文件（7 d）
+
+| # | 事项 | 表/命令 | 估时 |
+|---|---|---|---|
+| 3.1 | 画布五表：canvas_colors / canvas_notes / canvas_cards / canvas_lines / canvas_times | 5 张 | 2 d |
+| 3.2 | `file_refs`、`storage_locations`、`desk_items` | 3 张 | 1.5 d |
+| 3.3 | 附件与缩略图 | 本地路径读写、image 缩略图 | 1.5 d |
+| 3.4 | 文件列表 file_lists / file_list_items | CRUD | 1 d |
+| 3.5 | 案头 desk_* 基础（desk_items 的 list/place/archive） | CLI | 1 d |
+
+**退出标准**：40 张表里与文件无关的全部建表；`anxu` 能列出/放置案头条目。
+
+## M4 · 界面（10 d）
+
+| # | 事项 | 估时 |
+|---|---|---|
+| 4.1 | 选型：Tauri GUI 或终端 TUI（建议先 TUI，快） | 0.5 d |
+| 4.2 | 项目 / 待办 / 知识库 / 资料库 / 通讯录 / 评审 六页 | 4 d |
+| 4.3 | 画布页 + 工作台 | 3 d |
+| 4.4 | 设置页（限额、主题、备份入口） | 1.5 d |
+| 4.5 | 打包（Windows exe）| 1 d |
+
+## M5 · 协作与云（20 d，最难，可最后做）
+
+| # | 事项 | 原版证据 | 估时 |
+|---|---|---|---|
+| 5.1 | 内置 MCP 服务（端口 37300、mcp_* 7 命令） | report §4.5 | 3 d |
+| 5.2 | 局域网 nearby（身份密钥 32 字节、握手、数据校验、nearby_* 15 命令） | 第二轮 §J | 5 d |
+| 5.3 | 云同步（/v1/sync/push|pull、sync_outbox / sync_incoming、local_state） | 第二轮 §D | 5 d |
+| 5.4 | 账号 + E2E 加密（PBKDF2-SHA256 600000 次、AES-GCM、recovery、keyVersion） | 第二轮 §C | 4 d |
+| 5.5 | 免费版限额 / 付费 / 试用 / 兑换码 | 第二轮 §F | 2 d |
+| 5.6 | 自动更新（updater / minisign） | report §4.2 | 1 d |
+
+**注**：5.3/5.4/5.5 依赖原版服务端 API（api.anxuapp.com）——重写无法调用原版账号体系，需自建后端或放弃云功能。
+
+---
+
+## 关键路径与依赖
+
+```
+M0 ──► M1 ──► M2 ──► M4
+        └──► M3 ──┘
+M5 可与 M2/M3 并行（独立模块）
+```
+
+- M2 依赖 M1 的 `version_members`、`review_participants`、`library_types`。
+- M4 依赖 M2/M3 的数据层。
+- M5 独立，但 5.3–5.5 需要服务端（原版 api.anxuapp.com 不可复用）。
+
+## 若只给 1 周（建议顺序）
+
+1. M0 全部（3 d）
+2. M1 的 1.1–1.4（people / project_members / project_contacts / project_library / version_members / knowledge_versions / library_types，3.5→折半）
+3. 时间够再开 M2.1 文档树。
+
+## 不做 / 暂缓
+
+- 原版 63 个迁移的完整历史重放（只需终态 schema）。
+- 原版 Tauri 插件（dialog/opener/updater/webview）原样照搬；重写自选。
+- 云端账号体系（如需，自建后端，非本轮排期）。
+
+---
+
+参考：`docs/FUNCTIONAL-GAP.md` §2–§6 · `report.md` §4 · 第二轮 §C–G · 第三轮 §J。
