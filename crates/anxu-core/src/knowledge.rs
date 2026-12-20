@@ -5,24 +5,37 @@ use rusqlite::{params, Connection};
 
 fn row_to_doc(r: &rusqlite::Row) -> rusqlite::Result<KnowledgeDoc> {
     Ok(KnowledgeDoc {
-        id: r.get(0)?, parent_id: r.get(1)?, title: r.get(2)?, icon: r.get(3)?,
-        content: r.get(4)?, content_text: r.get(5)?, sort_order: r.get(6)?,
-        created_at: r.get(7)?, updated_at: r.get(8)?,
+        id: r.get(0)?,
+        parent_id: r.get(1)?,
+        title: r.get(2)?,
+        icon: r.get(3)?,
+        content: r.get(4)?,
+        content_text: r.get(5)?,
+        sort_order: r.get(6)?,
+        created_at: r.get(7)?,
+        updated_at: r.get(8)?,
     })
 }
-const COLS: &str = "id, parent_id, title, icon, content, content_text, sort_order, created_at, updated_at";
+const COLS: &str =
+    "id, parent_id, title, icon, content, content_text, sort_order, created_at, updated_at";
 
 pub fn add(conn: &Connection, title: &str, parent_id: Option<&str>) -> Result<KnowledgeDoc> {
-    let id = new_id(); let t = now();
+    let id = new_id();
+    let t = now();
     conn.execute("INSERT INTO knowledge_docs (id,parent_id,title,created_at,updated_at) VALUES (?1,?2,?3,?4,?4)",
         params![id, parent_id, title, t])?;
     get(conn, &id)
 }
 
 pub fn get(conn: &Connection, id: &str) -> Result<KnowledgeDoc> {
-    let mut st = conn.prepare(&format!("SELECT {COLS} FROM knowledge_docs WHERE id=?1 AND deleted_at IS NULL"))?;
+    let mut st = conn.prepare(&format!(
+        "SELECT {COLS} FROM knowledge_docs WHERE id=?1 AND deleted_at IS NULL"
+    ))?;
     let mut rows = st.query_map([id], row_to_doc)?;
-    match rows.next() { Some(r) => Ok(r?), None => Err(AnxuError::NotFound(format!("knowledge doc {id}"))) }
+    match rows.next() {
+        Some(r) => Ok(r?),
+        None => Err(AnxuError::NotFound(format!("knowledge doc {id}"))),
+    }
 }
 
 pub fn list(conn: &Connection) -> Result<Vec<KnowledgeDoc>> {
@@ -32,9 +45,16 @@ pub fn list(conn: &Connection) -> Result<Vec<KnowledgeDoc>> {
 }
 
 /// 写入正文（content 为编辑器 JSON，content_text 为纯文本，用于搜索）
-pub fn set_content(conn: &Connection, id: &str, content: &str, content_text: &str) -> Result<KnowledgeDoc> {
-    conn.execute("UPDATE knowledge_docs SET content=?2, content_text=?3, updated_at=?4 WHERE id=?1",
-        params![id, content, content_text, now()])?;
+pub fn set_content(
+    conn: &Connection,
+    id: &str,
+    content: &str,
+    content_text: &str,
+) -> Result<KnowledgeDoc> {
+    conn.execute(
+        "UPDATE knowledge_docs SET content=?2, content_text=?3, updated_at=?4 WHERE id=?1",
+        params![id, content, content_text, now()],
+    )?;
     get(conn, id)
 }
 
