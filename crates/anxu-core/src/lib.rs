@@ -64,7 +64,13 @@ mod tests {
         let o = contacts::add_org(&c, "住建局").unwrap();
         let ct = contacts::add_contact(&c, "张三", Some("13800000000"), Some(&o.id)).unwrap();
         assert_eq!(ct.org_id.as_deref(), Some(o.id.as_str()));
-        let _it = library::add(&c, "城市用地分类与规划建设用地标准", Some("GB 50137"), "国家标准").unwrap();
+        let _it = library::add(
+            &c,
+            "城市用地分类与规划建设用地标准",
+            Some("GB 50137"),
+            "国家标准",
+        )
+        .unwrap();
         assert_eq!(library::search(&c, "50137").unwrap().len(), 1);
     }
 
