@@ -1,0 +1,19 @@
+[package]
+name = "anxu-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository = "https://github.com/735876214/anxu-rs"
+description = "案序 (Anxu) 的 Rust 重写 —— 命令行界面"
+
+[[bin]]
+name = "anxu"
+path = "src/main.rs"
+
+[dependencies]
+anxu-core = { path = "../anxu-core" }
+rusqlite.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true

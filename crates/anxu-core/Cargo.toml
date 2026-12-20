@@ -1,0 +1,15 @@
+[package]
+name = "anxu-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository = "https://github.com/735876214/anxu-rs"
+description = "案序 (Anxu) 的 Rust 重写 —— 领域模型与 SQLite 持久层"
+
+[dependencies]
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
