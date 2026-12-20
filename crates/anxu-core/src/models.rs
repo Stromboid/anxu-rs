@@ -150,3 +150,211 @@ pub struct VersionGroup {
     pub created_at: String,
     pub updated_at: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Person {
+    pub id: String,
+    pub name: String,
+    pub phone: Option<String>,
+    pub email: Option<String>,
+    pub note: Option<String>,
+    pub extra: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// project_members：项目 ↔ 人员（role 为角色名）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectMember {
+    pub project_id: String,
+    pub person_id: String,
+    pub role: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectContact {
+    pub id: String,
+    pub project_id: String,
+    pub contact_id: String,
+    pub roles: String,
+    pub note: Option<String>,
+    pub sort_order: f64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectLibrary {
+    pub id: String,
+    pub project_id: String,
+    pub item_id: String,
+    pub note: Option<String>,
+    pub sort_order: f64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VersionMember {
+    pub id: String,
+    pub group_id: String,
+    pub project_id: String,
+    pub path: String,
+    pub name: String,
+    pub size: i64,
+    pub modified: Option<i64>,
+    pub file_id: Option<String>,
+    pub fingerprint: Option<String>,
+    pub status: Option<String>,
+    pub note: Option<String>,
+    pub seq: Option<f64>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KnowledgeVersion {
+    pub id: String,
+    pub doc_id: String,
+    pub content: Option<String>,
+    pub content_text: String,
+    pub name: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LibraryType {
+    pub id: String,
+    pub name: String,
+    pub features: String,
+    pub fields: String,
+    pub categories: String,
+    pub sort_order: f64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Topic {
+    pub id: String,
+    pub project_id: String,
+    pub parent_id: Option<String>,
+    pub name: String,
+    pub sort_order: f64,
+    pub shared: bool,
+    pub anchor: Option<String>,
+    pub numbered: bool,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WebLink {
+    pub id: String,
+    pub project_id: String,
+    pub topic_id: Option<String>,
+    pub url: String,
+    pub title: String,
+    pub sort_order: f64,
+    pub anchor: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QuickNote {
+    pub id: String,
+    pub content: String,
+    pub color: Option<String>,
+    pub pinned_at: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScheduleLink {
+    pub id: String,
+    pub from_id: String,
+    pub to_id: String,
+    pub kind: String,
+    pub lag: i64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContentMark {
+    pub peer: String,
+    pub tbl: String,
+    pub their_id: String,
+    pub mine: String,
+    pub their_hash: String,
+    pub my_version: String,
+    pub at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContentReceipt {
+    pub id: String,
+    pub at: String,
+    pub peer: String,
+    pub title: String,
+    pub snapshot: String,
+    pub undone_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Delivery {
+    pub id: String,
+    pub project_id: String,
+    pub title: String,
+    pub recipients: String,
+    pub method: String,
+    pub output: Option<String>,
+    pub note: Option<String>,
+    pub file_count: i64,
+    pub total_size: i64,
+    pub sent_at: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeliveryItem {
+    pub id: String,
+    pub delivery_id: String,
+    pub project_id: String,
+    pub path: String,
+    pub name: String,
+    pub sent_name: String,
+    pub size: Option<i64>,
+    pub modified: Option<i64>,
+    pub fingerprint: Option<String>,
+    pub version: Option<String>,
+    pub sort: i64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FileList {
+    pub id: String,
+    pub project_id: String,
+    pub anchor: String,
+    pub name: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FileListItem {
+    pub id: String,
+    pub project_id: String,
+    pub list_id: String,
+    pub path: String,
+    pub name: String,
+    pub created_at: String,
+    pub updated_at: String,
+}

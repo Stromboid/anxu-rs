@@ -59,6 +59,27 @@ anxu --db anxu.db project set <ID> --owner <PERSON_ID> --lng 121.5 --lat 31.2 --
 anxu --db anxu.db todo set <ID> --priority 3 --important true --due-date 2026-07-02anxu --db anxu.db contact set <ID> --title 经理 --email a@b.c
 anxu --db anxu.db library set <ID> --status abolished --issuer 住建部
 anxu --db anxu.db review set <ID> --status passed --review-date 2026-07-03 --opinion 同意
+
+# M1 新增的表（基础 CRUD）
+anxu --db anxu.db person add 张三 --phone 13800000000
+anxu --db anxu.db project member add <PROJECT_ID> <PERSON_ID> --role 项目经理
+anxu --db anxu.db project contact add <PROJECT_ID> <CONTACT_ID> --roles '["业主经办人"]'
+anxu --db anxu.db project lib add <PROJECT_ID> <LIBRARY_ID>
+anxu --db anxu.db libtype add 地方标准
+anxu --db anxu.db library set <ID> --type-id <TYPE_ID>
+anxu --db anxu.db topic add <PROJECT_ID> 总论
+anxu --db anxu.db topic link add <PROJECT_ID> https://example.com --title 示例 --topic <TOPIC_ID>
+anxu --db anxu.db note add 随手记
+anxu --db anxu.db schedulelink add <FROM_ID> <TO_ID>
+anxu --db anxu.db delivery add <PROJECT_ID> 报审
+anxu --db anxu.db delivery item add <DELIVERY_ID> <PROJECT_ID> /a.dwg a.dwg 施工图/a.dwg
+anxu --db anxu.db filelist add <PROJECT_ID> <ANCHOR> --name 清单1
+anxu --db anxu.db filelist item add <PROJECT_ID> <LIST_ID> /b.dwg --name b.dwg
+anxu --db anxu.db version group add <PROJECT_ID> v1
+anxu --db anxu.db version member add <GROUP_ID> <PROJECT_ID> /a.dwg a.dwg
+anxu --db anxu.db knowledge version add <DOC_ID> --name v1
+anxu --db anxu.db content mark add <PEER> projects <THEIR_ID> <MINE> <HASH> <VERSION> <AT>
+anxu --db anxu.db content receipt add <PEER> 标题 '{}'
 ```
 
 ## 目录
@@ -82,7 +103,7 @@ cargo clippy --all-targets -- -D warnings
 | 原版 案序 2.4.1 | 本重写 |
 |---|---|
 | Tauri 2 + React 前端 | 暂无 GUI（纯 Rust CLI） |
-| 40 张表 / 63 个迁移 | 10 张表（本重写已实现的领域） |
+| 40 张表 / 63 个迁移 | 27 张表（M0 10 张 + M1 17 张） |
 | 111 个 Tauri 命令 | `anxu` 子命令（见 `anxu --help`） |
 | 云同步 / MCP / 局域网 / 评审画布 | 未实现（见 `docs/DECISIONS.md`） |
 

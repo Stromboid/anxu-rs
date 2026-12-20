@@ -80,6 +80,8 @@ pub struct LibraryPatch {
     pub region: Option<String>,
     pub tags: Option<String>,
     pub note: Option<String>,
+    /// M1.4: 资料类型 library_types(id)
+    pub type_id: Option<String>,
 }
 
 pub fn set_fields(conn: &Connection, id: &str, patch: &LibraryPatch) -> Result<LibraryItem> {
@@ -121,6 +123,9 @@ pub fn set_fields(conn: &Connection, id: &str, patch: &LibraryPatch) -> Result<L
     if patch.note.is_some() {
         sets.push("note=?");
     }
+    if patch.type_id.is_some() {
+        sets.push("type_id=?");
+    }
     if sets.is_empty() {
         return get(conn, id);
     }
@@ -157,6 +162,9 @@ pub fn set_fields(conn: &Connection, id: &str, patch: &LibraryPatch) -> Result<L
         vals.push(Box::new(v.clone()));
     }
     if let Some(v) = &patch.note {
+        vals.push(Box::new(v.clone()));
+    }
+    if let Some(v) = &patch.type_id {
         vals.push(Box::new(v.clone()));
     }
     vals.push(Box::new(now()));

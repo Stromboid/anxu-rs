@@ -28,6 +28,8 @@
 
 ## 2. 整块缺失的功能（原版有、重写没有）
 
+> 本节是 M0 之前（基线 `7d34a4f`）的快照。**M1 已补齐其中 17 张表**（people / project_members / project_contacts / project_library / version_members / knowledge_versions / library_types / topics / web_links / quick_notes / schedule_links / content_marks / content_receipts / deliveries / delivery_items / file_lists / file_list_items，含基础 CRUD 与 CLI）；其余仍待后续阶段。
+
 | 原版能力 | 证据 | 状态 |
 |---|---|---|
 | 14 个前端路由页面：`/` 工作台、`/map` 地图、`/desk` 案头、`/nearby` 附近同事、`/agent` 智能体、`/notes` 笔记、`/settings` 设置 等 | report §4.1 | 未实现 |

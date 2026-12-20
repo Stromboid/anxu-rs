@@ -50,6 +50,51 @@ enum Cmd {
         #[command(subcommand)]
         cmd: ReviewCmd,
     },
+    /// 人员（M1）
+    Person {
+        #[command(subcommand)]
+        cmd: PersonCmd,
+    },
+    /// 话题 / 网页链接（M1）
+    Topic {
+        #[command(subcommand)]
+        cmd: TopicCmd,
+    },
+    /// 快速笔记（M1）
+    Note {
+        #[command(subcommand)]
+        cmd: NoteCmd,
+    },
+    /// 提交记录（M1）
+    Delivery {
+        #[command(subcommand)]
+        cmd: DeliveryCmd,
+    },
+    /// 文件清单（M1）
+    Filelist {
+        #[command(subcommand)]
+        cmd: FilelistCmd,
+    },
+    /// 资料类型（M1）
+    Libtype {
+        #[command(subcommand)]
+        cmd: LibtypeCmd,
+    },
+    /// 日程关联（M1）
+    Schedulelink {
+        #[command(subcommand)]
+        cmd: SchedulelinkCmd,
+    },
+    /// 内容标记 / 回执（M1）
+    Content {
+        #[command(subcommand)]
+        cmd: ContentCmd,
+    },
+    /// 版本组 / 版本成员（M1）
+    Version {
+        #[command(subcommand)]
+        cmd: VersionCmd,
+    },
 }
 
 #[derive(Subcommand)]
@@ -101,6 +146,69 @@ enum ProjectCmd {
         r#type: Option<String>,
     },
     Delete {
+        id: String,
+    },
+    /// 项目成员（M1）
+    Member {
+        #[command(subcommand)]
+        cmd: ProjectMemberCmd,
+    },
+    /// 项目联系人（M1）
+    Contact {
+        #[command(subcommand)]
+        cmd: ProjectContactCmd,
+    },
+    /// 项目资料（M1）
+    Lib {
+        #[command(subcommand)]
+        cmd: ProjectLibCmd,
+    },
+}
+#[derive(Subcommand)]
+enum ProjectMemberCmd {
+    Add {
+        project: String,
+        person: String,
+        #[arg(long)]
+        role: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    Remove {
+        project: String,
+        person: String,
+    },
+}
+#[derive(Subcommand)]
+enum ProjectContactCmd {
+    Add {
+        project: String,
+        contact: String,
+        #[arg(long)]
+        roles: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    Remove {
+        id: String,
+    },
+}
+#[derive(Subcommand)]
+enum ProjectLibCmd {
+    Add {
+        project: String,
+        item: String,
+        #[arg(long)]
+        note: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    Remove {
         id: String,
     },
 }
@@ -159,10 +267,37 @@ enum TodoCmd {
 }
 #[derive(Subcommand)]
 enum KnowledgeCmd {
-    Add { title: String },
+    Add {
+        title: String,
+    },
     List,
-    Write { id: String, text: String },
-    Search { q: String },
+    Write {
+        id: String,
+        text: String,
+    },
+    Search {
+        q: String,
+    },
+    /// 知识库版本（M1）
+    Version {
+        #[command(subcommand)]
+        cmd: KnowledgeVersionCmd,
+    },
+}
+#[derive(Subcommand)]
+enum KnowledgeVersionCmd {
+    Add {
+        doc: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        content: Option<String>,
+        #[arg(long)]
+        content_text: Option<String>,
+    },
+    List {
+        doc: String,
+    },
 }
 #[derive(Subcommand)]
 enum ContactCmd {
@@ -201,6 +336,7 @@ enum ContactCmd {
     },
 }
 #[derive(Subcommand)]
+#[allow(clippy::large_enum_variant)] // Set 带十几个 Option 字段
 enum LibraryCmd {
     Add {
         title: String,
@@ -236,6 +372,9 @@ enum LibraryCmd {
         tags: Option<String>,
         #[arg(long)]
         note: Option<String>,
+        /// M1.4: 资料类型 library_types(id)
+        #[arg(long)]
+        type_id: Option<String>,
     },
 }
 #[derive(Subcommand)]
@@ -262,6 +401,245 @@ enum ReviewCmd {
         opinion: Option<String>,
         #[arg(long)]
         sort_order: Option<f64>,
+    },
+}
+
+#[derive(Subcommand)]
+enum PersonCmd {
+    Add {
+        name: String,
+        #[arg(long)]
+        phone: Option<String>,
+        #[arg(long)]
+        email: Option<String>,
+    },
+    List,
+    Show {
+        id: String,
+    },
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum TopicCmd {
+    Add {
+        project: String,
+        name: String,
+        #[arg(long)]
+        parent: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    Delete {
+        id: String,
+    },
+    /// 网页链接
+    Link {
+        #[command(subcommand)]
+        cmd: WebLinkCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum WebLinkCmd {
+    Add {
+        project: String,
+        url: String,
+        #[arg(long)]
+        title: Option<String>,
+        #[arg(long)]
+        topic: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum NoteCmd {
+    Add { content: String },
+    List,
+    Set { id: String, content: String },
+    Delete { id: String },
+}
+
+#[derive(Subcommand)]
+enum DeliveryCmd {
+    Add {
+        project: String,
+        title: String,
+        #[arg(long, default_value = "zip")]
+        method: String,
+        #[arg(long)]
+        sent_at: Option<String>,
+    },
+    List {
+        project: String,
+    },
+    Delete {
+        id: String,
+    },
+    Item {
+        #[command(subcommand)]
+        cmd: DeliveryItemCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum DeliveryItemCmd {
+    Add {
+        delivery: String,
+        project: String,
+        path: String,
+        name: String,
+        sent_name: String,
+    },
+    List {
+        delivery: String,
+    },
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum FilelistCmd {
+    Add {
+        project: String,
+        anchor: String,
+        #[arg(long, default_value = "")]
+        name: String,
+    },
+    List {
+        project: String,
+    },
+    Delete {
+        id: String,
+    },
+    Item {
+        #[command(subcommand)]
+        cmd: FilelistItemCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum FilelistItemCmd {
+    Add {
+        project: String,
+        list: String,
+        path: String,
+        #[arg(long, default_value = "")]
+        name: String,
+    },
+    List {
+        list: String,
+    },
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum LibtypeCmd {
+    Add { name: String },
+    List,
+    Delete { id: String },
+}
+
+#[derive(Subcommand)]
+enum SchedulelinkCmd {
+    Add {
+        from: String,
+        to: String,
+        #[arg(long, default_value = "fs")]
+        kind: String,
+    },
+    List,
+    Delete {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum ContentCmd {
+    Mark {
+        #[command(subcommand)]
+        cmd: ContentMarkCmd,
+    },
+    Receipt {
+        #[command(subcommand)]
+        cmd: ContentReceiptCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum ContentMarkCmd {
+    Add {
+        peer: String,
+        tbl: String,
+        their_id: String,
+        mine: String,
+        their_hash: String,
+        my_version: String,
+        at: String,
+    },
+    List,
+}
+
+#[derive(Subcommand)]
+enum ContentReceiptCmd {
+    Add {
+        peer: String,
+        title: String,
+        snapshot: String,
+    },
+    List,
+    Undo {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum VersionCmd {
+    Group {
+        #[command(subcommand)]
+        cmd: VersionGroupCmd,
+    },
+    Member {
+        #[command(subcommand)]
+        cmd: VersionMemberCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum VersionGroupCmd {
+    Add { project: String, name: String },
+    List { project: String },
+}
+
+#[derive(Subcommand)]
+enum VersionMemberCmd {
+    Add {
+        group: String,
+        project: String,
+        path: String,
+        name: String,
+    },
+    List {
+        group: String,
+    },
+    Status {
+        id: String,
+        status: String,
+    },
+    Delete {
+        id: String,
     },
 }
 
@@ -350,6 +728,85 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                 anxu_core::projects::soft_delete(conn, &id)?;
                 println!("deleted {id}");
             }
+            ProjectCmd::Member { cmd } => match cmd {
+                ProjectMemberCmd::Add {
+                    project,
+                    person,
+                    role,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::people::add_member(
+                        conn,
+                        &project,
+                        &person,
+                        role.as_deref()
+                    )?)?
+                ),
+                ProjectMemberCmd::List { project } => {
+                    for m in anxu_core::people::list_members(conn, &project)? {
+                        println!(
+                            "{}\t{}\t{}",
+                            m.project_id,
+                            m.person_id,
+                            m.role.unwrap_or_default()
+                        );
+                    }
+                }
+                ProjectMemberCmd::Remove { project, person } => {
+                    anxu_core::people::remove_member(conn, &project, &person)?;
+                    println!("removed {person} from {project}");
+                }
+            },
+            ProjectCmd::Contact { cmd } => match cmd {
+                ProjectContactCmd::Add {
+                    project,
+                    contact,
+                    roles,
+                    note,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::project_links::add_project_contact(
+                        conn,
+                        &project,
+                        &contact,
+                        roles.as_deref(),
+                        note.as_deref()
+                    )?)?
+                ),
+                ProjectContactCmd::List { project } => {
+                    for c in anxu_core::project_links::list_project_contacts(conn, &project)? {
+                        println!("{}\t{}\t{}", c.id, c.contact_id, c.roles);
+                    }
+                }
+                ProjectContactCmd::Remove { id } => {
+                    anxu_core::project_links::delete_project_contact(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
+            ProjectCmd::Lib { cmd } => match cmd {
+                ProjectLibCmd::Add {
+                    project,
+                    item,
+                    note,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::project_links::add_project_library(
+                        conn,
+                        &project,
+                        &item,
+                        note.as_deref()
+                    )?)?
+                ),
+                ProjectLibCmd::List { project } => {
+                    for l in anxu_core::project_links::list_project_library(conn, &project)? {
+                        println!("{}\t{}", l.id, l.item_id);
+                    }
+                }
+                ProjectLibCmd::Remove { id } => {
+                    anxu_core::project_links::delete_project_library(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
         },
         Cmd::Todo { cmd } => match cmd {
             TodoCmd::Add { title, project } => println!(
@@ -436,6 +893,28 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     println!("{}\t{}", d.id, d.title);
                 }
             }
+            KnowledgeCmd::Version { cmd } => match cmd {
+                KnowledgeVersionCmd::Add {
+                    doc,
+                    name,
+                    content,
+                    content_text,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::versions::add_knowledge_version(
+                        conn,
+                        &doc,
+                        content.as_deref(),
+                        content_text.as_deref().unwrap_or(""),
+                        name.as_deref()
+                    )?)?
+                ),
+                KnowledgeVersionCmd::List { doc } => {
+                    for v in anxu_core::versions::list_knowledge_versions(conn, &doc)? {
+                        println!("{}\t{}", v.id, v.name.unwrap_or_default());
+                    }
+                }
+            },
         },
         Cmd::Contact { cmd } => match cmd {
             ContactCmd::Add { name, phone, org } => println!(
@@ -522,6 +1001,7 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                 region,
                 tags,
                 note,
+                type_id,
             } => println!(
                 "{}",
                 serde_json::to_string(&anxu_core::library::set_fields(
@@ -538,6 +1018,7 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                         region,
                         tags,
                         note,
+                        type_id,
                     }
                 )?)?
             ),
@@ -575,6 +1056,318 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     }
                 )?)?
             ),
+        },
+        Cmd::Person { cmd } => match cmd {
+            PersonCmd::Add { name, phone, email } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::people::add(
+                    conn,
+                    &name,
+                    phone.as_deref(),
+                    email.as_deref()
+                )?)?
+            ),
+            PersonCmd::List => {
+                for p in anxu_core::people::list(conn)? {
+                    println!("{}\t{}\t{}", p.id, p.name, p.phone.unwrap_or_default());
+                }
+            }
+            PersonCmd::Show { id } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::people::get(conn, &id)?)?
+            ),
+            PersonCmd::Delete { id } => {
+                anxu_core::people::soft_delete(conn, &id)?;
+                println!("deleted {id}");
+            }
+        },
+        Cmd::Topic { cmd } => match cmd {
+            TopicCmd::Add {
+                project,
+                name,
+                parent,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::topics::add_topic(
+                    conn,
+                    &project,
+                    &name,
+                    parent.as_deref()
+                )?)?
+            ),
+            TopicCmd::List { project } => {
+                for t in anxu_core::topics::list_topics(conn, &project)? {
+                    println!("{}\t{}\t{}", t.id, t.name, t.parent_id.unwrap_or_default());
+                }
+            }
+            TopicCmd::Delete { id } => {
+                anxu_core::topics::delete_topic(conn, &id)?;
+                println!("deleted {id}");
+            }
+            TopicCmd::Link { cmd } => match cmd {
+                WebLinkCmd::Add {
+                    project,
+                    url,
+                    title,
+                    topic,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::topics::add_web_link(
+                        conn,
+                        &project,
+                        &url,
+                        title.as_deref(),
+                        topic.as_deref()
+                    )?)?
+                ),
+                WebLinkCmd::List { project } => {
+                    for w in anxu_core::topics::list_web_links(conn, &project)? {
+                        println!("{}\t{}\t{}", w.id, w.url, w.title);
+                    }
+                }
+                WebLinkCmd::Delete { id } => {
+                    anxu_core::topics::delete_web_link(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
+        },
+        Cmd::Note { cmd } => match cmd {
+            NoteCmd::Add { content } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::quick_notes::add(conn, &content)?)?
+            ),
+            NoteCmd::List => {
+                for n in anxu_core::quick_notes::list(conn)? {
+                    println!("{}\t{}", n.id, n.content);
+                }
+            }
+            NoteCmd::Set { id, content } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::quick_notes::set_content(conn, &id, &content)?)?
+            ),
+            NoteCmd::Delete { id } => {
+                anxu_core::quick_notes::delete(conn, &id)?;
+                println!("deleted {id}");
+            }
+        },
+        Cmd::Delivery { cmd } => match cmd {
+            DeliveryCmd::Add {
+                project,
+                title,
+                method,
+                sent_at,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::deliveries::add_delivery(
+                    conn,
+                    &project,
+                    &title,
+                    &method,
+                    sent_at.as_deref().unwrap_or("")
+                )?)?
+            ),
+            DeliveryCmd::List { project } => {
+                for d in anxu_core::deliveries::list_deliveries(conn, &project)? {
+                    println!("{}\t{}\t{}", d.id, d.title, d.method);
+                }
+            }
+            DeliveryCmd::Delete { id } => {
+                anxu_core::deliveries::delete_delivery(conn, &id)?;
+                println!("deleted {id}");
+            }
+            DeliveryCmd::Item { cmd } => match cmd {
+                DeliveryItemCmd::Add {
+                    delivery,
+                    project,
+                    path,
+                    name,
+                    sent_name,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::deliveries::add_delivery_item(
+                        conn, &delivery, &project, &path, &name, &sent_name
+                    )?)?
+                ),
+                DeliveryItemCmd::List { delivery } => {
+                    for i in anxu_core::deliveries::list_delivery_items(conn, &delivery)? {
+                        println!("{}\t{}\t{}", i.id, i.sent_name, i.path);
+                    }
+                }
+                DeliveryItemCmd::Delete { id } => {
+                    anxu_core::deliveries::delete_delivery_item(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
+        },
+        Cmd::Filelist { cmd } => match cmd {
+            FilelistCmd::Add {
+                project,
+                anchor,
+                name,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::file_lists::add_file_list(
+                    conn, &project, &anchor, &name
+                )?)?
+            ),
+            FilelistCmd::List { project } => {
+                for f in anxu_core::file_lists::list_file_lists(conn, &project)? {
+                    println!("{}\t{}\t{}", f.id, f.name, f.anchor);
+                }
+            }
+            FilelistCmd::Delete { id } => {
+                anxu_core::file_lists::delete_file_list(conn, &id)?;
+                println!("deleted {id}");
+            }
+            FilelistCmd::Item { cmd } => match cmd {
+                FilelistItemCmd::Add {
+                    project,
+                    list,
+                    path,
+                    name,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::file_lists::add_file_list_item(
+                        conn, &project, &list, &path, &name
+                    )?)?
+                ),
+                FilelistItemCmd::List { list } => {
+                    for i in anxu_core::file_lists::list_file_list_items(conn, &list)? {
+                        println!("{}\t{}\t{}", i.id, i.name, i.path);
+                    }
+                }
+                FilelistItemCmd::Delete { id } => {
+                    anxu_core::file_lists::delete_file_list_item(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
+        },
+        Cmd::Libtype { cmd } => match cmd {
+            LibtypeCmd::Add { name } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::library_types::add(conn, &name)?)?
+            ),
+            LibtypeCmd::List => {
+                for t in anxu_core::library_types::list(conn)? {
+                    println!("{}\t{}", t.id, t.name);
+                }
+            }
+            LibtypeCmd::Delete { id } => {
+                anxu_core::library_types::delete(conn, &id)?;
+                println!("deleted {id}");
+            }
+        },
+        Cmd::Schedulelink { cmd } => match cmd {
+            SchedulelinkCmd::Add { from, to, kind } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::schedule_links::add(
+                    conn,
+                    &from,
+                    &to,
+                    Some(kind.as_str())
+                )?)?
+            ),
+            SchedulelinkCmd::List => {
+                for s in anxu_core::schedule_links::list(conn)? {
+                    println!("{}\t{}\t{}\t{}", s.id, s.from_id, s.to_id, s.kind);
+                }
+            }
+            SchedulelinkCmd::Delete { id } => {
+                anxu_core::schedule_links::delete(conn, &id)?;
+                println!("deleted {id}");
+            }
+        },
+        Cmd::Content { cmd } => match cmd {
+            ContentCmd::Mark { cmd } => match cmd {
+                ContentMarkCmd::Add {
+                    peer,
+                    tbl,
+                    their_id,
+                    mine,
+                    their_hash,
+                    my_version,
+                    at,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::content::add_content_mark(
+                        conn,
+                        &peer,
+                        &tbl,
+                        &their_id,
+                        &mine,
+                        &their_hash,
+                        &my_version,
+                        &at
+                    )?)?
+                ),
+                ContentMarkCmd::List => {
+                    for m in anxu_core::content::list_content_marks(conn)? {
+                        println!("{}\t{}\t{}\t{}", m.peer, m.tbl, m.their_id, m.mine);
+                    }
+                }
+            },
+            ContentCmd::Receipt { cmd } => match cmd {
+                ContentReceiptCmd::Add {
+                    peer,
+                    title,
+                    snapshot,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::content::add_content_receipt(
+                        conn, &peer, &title, &snapshot
+                    )?)?
+                ),
+                ContentReceiptCmd::List => {
+                    for r in anxu_core::content::list_content_receipts(conn)? {
+                        println!("{}\t{}\t{}", r.id, r.title, r.peer);
+                    }
+                }
+                ContentReceiptCmd::Undo { id } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::content::undo_content_receipt(conn, &id)?)?
+                ),
+            },
+        },
+        Cmd::Version { cmd } => match cmd {
+            VersionCmd::Group { cmd } => match cmd {
+                VersionGroupCmd::Add { project, name } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::version_groups::add(conn, &project, &name)?)?
+                ),
+                VersionGroupCmd::List { project } => {
+                    for g in anxu_core::version_groups::list(conn, &project)? {
+                        println!("{}\t{}", g.id, g.name);
+                    }
+                }
+            },
+            VersionCmd::Member { cmd } => match cmd {
+                VersionMemberCmd::Add {
+                    group,
+                    project,
+                    path,
+                    name,
+                } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::versions::add_version_member(
+                        conn, &group, &project, &path, &name
+                    )?)?
+                ),
+                VersionMemberCmd::List { group } => {
+                    for m in anxu_core::versions::list_version_members(conn, &group)? {
+                        println!("{}\t{}\t{}", m.id, m.name, m.status.unwrap_or_default());
+                    }
+                }
+                VersionMemberCmd::Status { id, status } => println!(
+                    "{}",
+                    serde_json::to_string(&anxu_core::versions::set_version_member_status(
+                        conn, &id, &status
+                    )?)?
+                ),
+                VersionMemberCmd::Delete { id } => {
+                    anxu_core::versions::delete_version_member(conn, &id)?;
+                    println!("deleted {id}");
+                }
+            },
         },
     }
     Ok(())

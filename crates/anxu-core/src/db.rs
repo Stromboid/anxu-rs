@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS projects (
   name TEXT NOT NULL,
   client TEXT,
   stage_id TEXT REFERENCES stages(id),
-  owner_id TEXT, -- M1: people(id) 建表后再加外键
+  owner_id TEXT REFERENCES people(id),
   deal_status TEXT NOT NULL DEFAULT 'negotiating'
      CHECK (deal_status IN ('negotiating','won','lost','paused')),
   progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS todos (
   done INTEGER NOT NULL DEFAULT 0,
   done_at TEXT,
   due_date TEXT,
-  assignee_id TEXT,
+  assignee_id TEXT REFERENCES people(id),
   important INTEGER NOT NULL DEFAULT 0,
   sort_order REAL NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
@@ -156,6 +156,195 @@ CREATE TABLE IF NOT EXISTS app_settings (
   value TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT '',
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS people (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT,
+  email TEXT,
+  note TEXT,
+  extra TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS project_members (
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  person_id TEXT NOT NULL REFERENCES people(id),
+  role TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (project_id, person_id)
+);
+CREATE TABLE IF NOT EXISTS project_contacts (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  contact_id TEXT NOT NULL REFERENCES contacts(id),
+  roles TEXT NOT NULL DEFAULT '[]',
+  note TEXT,
+  sort_order REAL NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS project_library (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  item_id TEXT NOT NULL REFERENCES library_items(id),
+  note TEXT,
+  sort_order REAL NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS version_members (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES version_groups(id),
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  size INTEGER NOT NULL DEFAULT 0,
+  modified INTEGER,
+  file_id TEXT,
+  fingerprint TEXT,
+  status TEXT CHECK (status IN ('draft','review','final')),
+  note TEXT,
+  seq REAL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS knowledge_versions (
+  id TEXT PRIMARY KEY,
+  doc_id TEXT NOT NULL,
+  content TEXT,
+  content_text TEXT NOT NULL DEFAULT '',
+  name TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS library_types (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  features TEXT NOT NULL DEFAULT '[]',
+  fields TEXT NOT NULL DEFAULT '[]',
+  categories TEXT NOT NULL DEFAULT '[]',
+  sort_order REAL NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS topics (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  parent_id TEXT REFERENCES topics(id),
+  name TEXT NOT NULL,
+  sort_order REAL NOT NULL DEFAULT 0,
+  shared INTEGER NOT NULL DEFAULT 0,
+  anchor TEXT,
+  numbered INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS web_links (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  topic_id TEXT REFERENCES topics(id),
+  url TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  sort_order REAL NOT NULL DEFAULT 0,
+  anchor TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS quick_notes (
+  id TEXT PRIMARY KEY,
+  content TEXT NOT NULL DEFAULT '',
+  color TEXT,
+  pinned_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS schedule_links (
+  id TEXT PRIMARY KEY,
+  from_id TEXT NOT NULL,
+  to_id TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'fs',
+  lag INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS content_marks (
+  peer TEXT NOT NULL,
+  tbl TEXT NOT NULL,
+  their_id TEXT NOT NULL,
+  mine TEXT NOT NULL,
+  their_hash TEXT NOT NULL,
+  my_version TEXT NOT NULL,
+  at TEXT NOT NULL,
+  PRIMARY KEY (peer, tbl, their_id)
+);
+CREATE TABLE IF NOT EXISTS content_receipts (
+  id TEXT PRIMARY KEY,
+  at TEXT NOT NULL,
+  peer TEXT NOT NULL,
+  title TEXT NOT NULL,
+  snapshot TEXT NOT NULL,
+  undone_at TEXT
+);
+CREATE TABLE IF NOT EXISTS deliveries (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  recipients TEXT NOT NULL DEFAULT '[]',
+  method TEXT NOT NULL,
+  output TEXT,
+  note TEXT,
+  file_count INTEGER NOT NULL DEFAULT 0,
+  total_size INTEGER NOT NULL DEFAULT 0,
+  sent_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS delivery_items (
+  id TEXT PRIMARY KEY,
+  delivery_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  sent_name TEXT NOT NULL,
+  size INTEGER,
+  modified INTEGER,
+  fingerprint TEXT,
+  version TEXT,
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS file_lists (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  anchor TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS file_list_items (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  list_id TEXT NOT NULL,
+  path TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
   deleted_at TEXT
 );
 "#;

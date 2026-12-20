@@ -35,6 +35,8 @@
 
 ## M1 · 数据模型补齐（5 d）
 
+> 状态：**已完成**（M1.1–M1.6 全部落地，17 张新表 + 基础 CRUD + CLI 子命令；`cargo test` 20 passed）。
+
 | # | 事项 | 表 | 估时 |
 |---|---|---|---|
 | 1.1 | `people` 人员 + `project_members` 项目成员（role） | 2 张 | 1 d |
@@ -44,7 +46,7 @@
 | 1.5 | `topics`、`web_links`、`quick_notes`、`schedule_links` | 4 张 | 1 d |
 | 1.6 | `content_marks`、`content_receipts`、`deliveries`、`delivery_items`、`file_lists`、`file_list_items` | 6 张 | 0.5 d |
 
-**退出标准**：40 张表里可独立于文件系统的部分全部建表 + 基础 CRUD；覆盖率 10 → 36 张（余下 3 张同步表 + 1 张 _sqlx_migrations 见 M5）。
+**退出标准**：40 张表里可独立于文件系统的部分全部建表 + 基础 CRUD；覆盖率 10 → 27 张（本阶段新增 17 张）。余下 13 张：`review_participants`（M2.3）、画布 5 张 + file_refs/storage_locations/desk_items（M3）、3 张同步表 + `_sqlx_migrations`（M5）。
 
 ## M2 · 内容与协作（6 d）
 

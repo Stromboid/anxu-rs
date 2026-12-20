@@ -5,14 +5,25 @@
 //! 领域模型与表结构对齐原版的 `projecthub.db`（见 `docs/SCHEMA.md`）。
 
 pub mod contacts;
+pub mod content;
 pub mod db;
+pub mod deliveries;
 pub mod error;
+pub mod file_lists;
 pub mod knowledge;
 pub mod library;
+pub mod library_types;
 pub mod models;
+pub mod people;
+pub mod project_links;
 pub mod projects;
+pub mod quick_notes;
 pub mod reviews;
+pub mod schedule_links;
 pub mod todos;
+pub mod topics;
+pub mod version_groups;
+pub mod versions;
 
 pub use error::{AnxuError, Result};
 
@@ -167,6 +178,8 @@ mod tests {
     #[test]
     fn m0_project_set_fields_roundtrip() {
         let c = db::open_in_memory().unwrap();
+        // M1 起 owner_id 有 FK → people(id)
+        let person = people::add(&c, "负责人", None, None).unwrap();
         let p = projects::add(&c, "改字段", None, None).unwrap();
         assert_eq!(p.extra, "{}");
         assert!(p.member_roles == "{}" || p.member_roles.is_empty());
@@ -174,7 +187,7 @@ mod tests {
             &c,
             &p.id,
             &projects::ProjectPatch {
-                owner_id: Some("u-1".into()),
+                owner_id: Some(person.id.clone()),
                 lng: Some(121.5),
                 lat: Some(31.2),
                 color: Some("#ff0000".into()),
@@ -186,7 +199,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(p2.owner_id.as_deref(), Some("u-1"));
+        assert_eq!(p2.owner_id.as_deref(), Some(person.id.as_str()));
         assert_eq!(p2.lng, Some(121.5));
         assert_eq!(p2.lat, Some(31.2));
         assert_eq!(p2.color.as_deref(), Some("#ff0000"));
@@ -197,7 +210,7 @@ mod tests {
         assert_eq!(p2.name, "改字段");
         // 空 patch 不改
         let p3 = projects::set_fields(&c, &p.id, &projects::ProjectPatch::default()).unwrap();
-        assert_eq!(p3.owner_id.as_deref(), Some("u-1"));
+        assert_eq!(p3.owner_id.as_deref(), Some(person.id.as_str()));
     }
 
     #[test]
@@ -352,5 +365,220 @@ mod tests {
         assert!(table_cols(&c, "app_settings").contains(&"created_at".to_string()));
         // 幂等：再跑一次不报错
         db::migrate(&c).unwrap();
+    }
+
+    // -------- M1: 数据模型补齐（17 张表）--------
+
+    #[test]
+    fn m1_all_tables_created() {
+        let c = db::open_in_memory().unwrap();
+        let mut st = c
+            .prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
+            .unwrap();
+        let names: Vec<String> = st
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        for t in [
+            "people",
+            "project_members",
+            "project_contacts",
+            "project_library",
+            "version_members",
+            "knowledge_versions",
+            "library_types",
+            "topics",
+            "web_links",
+            "quick_notes",
+            "schedule_links",
+            "content_marks",
+            "content_receipts",
+            "deliveries",
+            "delivery_items",
+            "file_lists",
+            "file_list_items",
+        ] {
+            assert!(names.contains(&t.to_string()), "缺表 {t}");
+        }
+        assert_eq!(names.len(), 27, "10 原有 + 17 新增");
+    }
+
+    #[test]
+    fn m1_people_and_project_members() {
+        let c = db::open_in_memory().unwrap();
+        let person = people::add(&c, "张三", Some("13800000000"), Some("zs@example.com")).unwrap();
+        assert_eq!(person.name, "张三");
+        assert_eq!(people::list(&c).unwrap().len(), 1);
+        let pr = projects::add(&c, "项目X", None, None).unwrap();
+        let m = people::add_member(&c, &pr.id, &person.id, Some("项目经理")).unwrap();
+        assert_eq!(m.role.as_deref(), Some("项目经理"));
+        assert_eq!(people::list_members(&c, &pr.id).unwrap().len(), 1);
+        // 重复 add → 更新 role（ON CONFLICT）
+        let m2 = people::add_member(&c, &pr.id, &person.id, Some("设计")).unwrap();
+        assert_eq!(m2.role.as_deref(), Some("设计"));
+        assert_eq!(people::list_members(&c, &pr.id).unwrap().len(), 1);
+        people::remove_member(&c, &pr.id, &person.id).unwrap();
+        assert!(people::list_members(&c, &pr.id).unwrap().is_empty());
+    }
+
+    #[test]
+    fn m1_project_links() {
+        let c = db::open_in_memory().unwrap();
+        let pr = projects::add(&c, "项目L", None, None).unwrap();
+        let org = contacts::add_org(&c, "单位A").unwrap();
+        let ct = contacts::add_contact(&c, "王五", None, Some(&org.id)).unwrap();
+        let pc = project_links::add_project_contact(
+            &c,
+            &pr.id,
+            &ct.id,
+            Some(r#"["业主经办人"]"#),
+            Some("主要负责"),
+        )
+        .unwrap();
+        assert_eq!(pc.roles, r#"["业主经办人"]"#);
+        assert_eq!(
+            project_links::list_project_contacts(&c, &pr.id)
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let item = library::add(&c, "标准B", Some("GB 2"), "国家标准").unwrap();
+        let pl = project_links::add_project_library(&c, &pr.id, &item.id, None).unwrap();
+        assert_eq!(pl.item_id, item.id);
+        assert_eq!(
+            project_links::list_project_library(&c, &pr.id)
+                .unwrap()
+                .len(),
+            1
+        );
+        project_links::delete_project_contact(&c, &pc.id).unwrap();
+        assert!(project_links::list_project_contacts(&c, &pr.id)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn m1_version_members_and_knowledge_versions() {
+        let c = db::open_in_memory().unwrap();
+        let pr = projects::add(&c, "项目V", None, None).unwrap();
+        // version_groups 目前没有 API，用 SQL 插入
+        c.execute(
+            "INSERT INTO version_groups (id,project_id,name,created_at,updated_at) VALUES ('g1',?1,'v1',datetime('now'),datetime('now'))",
+            [&pr.id],
+        )
+        .unwrap();
+        let vm = versions::add_version_member(&c, "g1", &pr.id, "/tmp/a.dwg", "a.dwg").unwrap();
+        assert_eq!(vm.status, None);
+        let vm2 = versions::set_version_member_status(&c, &vm.id, "final").unwrap();
+        assert_eq!(vm2.status.as_deref(), Some("final"));
+        assert!(versions::set_version_member_status(&c, &vm.id, "bogus").is_err());
+        assert_eq!(versions::list_version_members(&c, "g1").unwrap().len(), 1);
+
+        let d = knowledge::add(&c, "文档V", None).unwrap();
+        let kv =
+            versions::add_knowledge_version(&c, &d.id, Some("{}"), "旧文本", Some("v1")).unwrap();
+        assert_eq!(kv.name.as_deref(), Some("v1"));
+        assert_eq!(
+            versions::list_knowledge_versions(&c, &d.id).unwrap().len(),
+            1
+        );
+    }
+
+    #[test]
+    fn m1_library_types_and_type_id_link() {
+        let c = db::open_in_memory().unwrap();
+        let lt = library_types::add(&c, "地方标准").unwrap();
+        assert_eq!(lt.features, "[]");
+        let lt2 = library_types::set_json_fields(&c, &lt.id, Some(r#"["a"]"#), None, None).unwrap();
+        assert_eq!(lt2.features, r#"["a"]"#);
+        assert_eq!(library_types::list(&c).unwrap().len(), 1);
+        // library_items.type_id 接线：M0 已有列，可写
+        let it = library::add(&c, "标准C", None, "地方标准").unwrap();
+        let patched = library::set_fields(
+            &c,
+            &it.id,
+            &library::LibraryPatch {
+                type_id: Some(lt.id.clone()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(patched.type_id.as_deref(), Some(lt.id.as_str()));
+    }
+
+    #[test]
+    fn m1_topics_web_links_quick_notes_schedule_links() {
+        let c = db::open_in_memory().unwrap();
+        let pr = projects::add(&c, "项目T", None, None).unwrap();
+        let t1 = topics::add_topic(&c, &pr.id, "总论", None).unwrap();
+        let t2 = topics::add_topic(&c, &pr.id, "子话题", Some(&t1.id)).unwrap();
+        assert_eq!(t2.parent_id.as_deref(), Some(t1.id.as_str()));
+        assert_eq!(topics::list_topics(&c, &pr.id).unwrap().len(), 2);
+
+        let wl = topics::add_web_link(
+            &c,
+            &pr.id,
+            "https://example.com",
+            Some("示例"),
+            Some(&t1.id),
+        )
+        .unwrap();
+        assert_eq!(wl.title, "示例");
+        assert_eq!(topics::list_web_links(&c, &pr.id).unwrap().len(), 1);
+
+        let qn = quick_notes::add(&c, "随手记").unwrap();
+        assert_eq!(qn.content, "随手记");
+        assert_eq!(quick_notes::list(&c).unwrap().len(), 1);
+        quick_notes::set_content(&c, &qn.id, "改过").unwrap();
+        assert_eq!(quick_notes::get(&c, &qn.id).unwrap().content, "改过");
+
+        let sl = schedule_links::add(&c, &t1.id, &t2.id, None).unwrap();
+        assert_eq!(sl.kind, "fs");
+        assert_eq!(schedule_links::list(&c).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn m1_deliveries_content_and_file_lists() {
+        let c = db::open_in_memory().unwrap();
+        let pr = projects::add(&c, "项目D", None, None).unwrap();
+        let dl = deliveries::add_delivery(&c, &pr.id, "报审", "zip", "2026-07-01").unwrap();
+        assert_eq!(dl.title, "报审");
+        let di =
+            deliveries::add_delivery_item(&c, &dl.id, &pr.id, "/a.dwg", "a.dwg", "施工图/a.dwg")
+                .unwrap();
+        assert_eq!(di.sent_name, "施工图/a.dwg");
+        assert_eq!(
+            deliveries::list_delivery_items(&c, &dl.id).unwrap().len(),
+            1
+        );
+        assert_eq!(deliveries::list_deliveries(&c, &pr.id).unwrap().len(), 1);
+
+        let cm = content::add_content_mark(
+            &c,
+            "peer1",
+            "projects",
+            "t1",
+            "m1",
+            "h1",
+            "v1",
+            "2026-07-01T00:00:00Z",
+        )
+        .unwrap();
+        assert_eq!(cm.peer, "peer1");
+        assert_eq!(content::list_content_marks(&c).unwrap().len(), 1);
+        let r = content::add_content_receipt(&c, "peer1", "改了什么", "{}").unwrap();
+        assert_eq!(r.title, "改了什么");
+        content::undo_content_receipt(&c, &r.id).unwrap();
+
+        let fl = file_lists::add_file_list(&c, &pr.id, "anchor-1", "清单1").unwrap();
+        assert_eq!(fl.name, "清单1");
+        let fli = file_lists::add_file_list_item(&c, &pr.id, &fl.id, "/b.dwg", "b.dwg").unwrap();
+        assert_eq!(fli.name, "b.dwg");
+        assert_eq!(
+            file_lists::list_file_list_items(&c, &fl.id).unwrap().len(),
+            1
+        );
     }
 }
