@@ -17,14 +17,24 @@ pub struct Project {
     pub name: String,
     pub client: Option<String>,
     pub stage_id: Option<String>,
+    pub owner_id: Option<String>,
     /// negotiating / won / lost / paused
     pub deal_status: String,
     pub progress: i64,
     pub start_date: Option<String>,
     pub due_date: Option<String>,
     pub address: Option<String>,
+    /// WGS-84
+    pub lng: Option<f64>,
+    pub lat: Option<f64>,
     pub description: Option<String>,
     pub parent_id: Option<String>,
+    pub geometry: Option<String>,
+    pub pinned_at: Option<String>,
+    pub color: Option<String>,
+    pub extra: String,
+    pub member_roles: String,
+    pub type_id: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -38,9 +48,22 @@ pub struct Todo {
     pub done: bool,
     pub done_at: Option<String>,
     pub due_date: Option<String>,
+    pub assignee_id: Option<String>,
     pub important: bool,
-    pub priority: i64,
     pub sort_order: f64,
+    pub start_date: Option<String>,
+    pub progress: Option<i64>,
+    pub stage_id: Option<String>,
+    pub assignees: Option<String>,
+    pub priority: i64,
+    pub remind: Option<String>,
+    pub remind_ack: Option<String>,
+    pub remind_snooze: Option<String>,
+    pub note_doc: Option<String>,
+    pub tags: Option<String>,
+    pub parent_id: Option<String>,
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -54,6 +77,7 @@ pub struct KnowledgeDoc {
     pub content: Option<String>,
     pub content_text: String,
     pub sort_order: f64,
+    pub cover: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -76,6 +100,7 @@ pub struct Contact {
     pub email: Option<String>,
     pub wechat: Option<String>,
     pub note: Option<String>,
+    pub extra: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -92,6 +117,14 @@ pub struct LibraryItem {
     pub region: Option<String>,
     pub tags: String,
     pub note: Option<String>,
+    pub file_path: Option<String>,
+    pub file_name: Option<String>,
+    pub file_size: Option<i64>,
+    pub fingerprint: Option<String>,
+    pub extra: String,
+    pub source_path: Option<String>,
+    pub extent: Option<String>,
+    pub type_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -101,7 +134,10 @@ pub struct Review {
     pub stage_id: Option<String>,
     pub level: String,
     pub status: String,
-    pub note: Option<String>,
+    pub review_date: Option<String>,
+    pub location: Option<String>,
+    pub opinion: Option<String>,
+    pub sort_order: f64,
     pub created_at: String,
     pub updated_at: String,
 }

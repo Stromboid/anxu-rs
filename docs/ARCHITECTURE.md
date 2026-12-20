@@ -7,7 +7,7 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
      │
      └─ anxu-core      领域模型 + SQLite 持久层（rusqlite, bundled）
             ├── models.rs     Project / Todo / KnowledgeDoc / Contact / LibraryItem / Review …
-            ├── db.rs         SCHEMA（9 张表）· open / open_in_memory
+            ├── db.rs         SCHEMA（10 张表）· open / open_in_memory · migrate
             ├── projects.rs   add · get · list · set_progress · set_status · soft_delete
             ├── todos.rs      add · get · list · set_done · pending_count
             ├── knowledge.rs  add · get · list · set_content · search
@@ -18,7 +18,7 @@ anxu-cli  (bin `anxu`)   clap 4，子命令路由；输出 JSON / TSV
 
 ## 设计要点
 
-- **单一数据文件**：`anxu.db`（SQLite，WAL 模式，外键 ON）。表名/列名来自对案序 2.4.1 `projecthub.db` 的逆向（40 张表）；本重写只实现其中 9 张。
+- **单一数据文件**：`anxu.db`（SQLite，WAL 模式，外键 ON）。表名/列名来自对案序 2.4.1 `projecthub.db` 的逆向（40 张表）；本重写只实现其中 10 张。
 - **软删除**：`deleted_at`（TEXT，NULL = 未删除），与原版一致。
 - **ID**：UUID v4 文本。原版也是 TEXT 主键。
 - **时间**：ISO-8601 UTC 字符串 `YYYY-MM-DDTHH:MM:SSZ`，字段 `created_at` / `updated_at`。

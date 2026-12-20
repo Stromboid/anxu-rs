@@ -9,7 +9,7 @@
 
 - **项目**：项目列表 / 进度 / 成交状态（negotiating · won · lost · paused）
 - **待办**：按项目筛选、完成 / 取消完成
-- **知识库**：文档树、正文写入、全文搜索
+- **知识库**：文档（含 `parent_id` 层级字段）、正文写入、全文搜索（`knowledge add` 暂不接受 `--parent`，文档树见 M2）
 - **通讯录**：单位（organizations）+ 联系人（contacts）
 - **资料库**：标准/规范条目（编号、类别、状态）
 - **评审**：项目评审记录（局审 / 部审 …）
@@ -53,6 +53,12 @@ anxu --db anxu.db contact org "住建局"
 anxu --db anxu.db contact add "张三" --phone 13800000000
 anxu --db anxu.db library add "城市用地分类与规划建设用地标准" --code "GB 50137" --category 国家标准
 anxu --db anxu.db review add <PROJECT_ID> 局审
+
+# 改字段（M0）
+anxu --db anxu.db project set <ID> --owner <PERSON_ID> --lng 121.5 --lat 31.2 --due-date 2026-07-01
+anxu --db anxu.db todo set <ID> --priority 3 --important true --due-date 2026-07-02anxu --db anxu.db contact set <ID> --title 经理 --email a@b.c
+anxu --db anxu.db library set <ID> --status abolished --issuer 住建部
+anxu --db anxu.db review set <ID> --status passed --review-date 2026-07-03 --opinion 同意
 ```
 
 ## 目录
@@ -76,7 +82,7 @@ cargo clippy --all-targets -- -D warnings
 | 原版 案序 2.4.1 | 本重写 |
 |---|---|
 | Tauri 2 + React 前端 | 暂无 GUI（纯 Rust CLI） |
-| 40 张表 / 63 个迁移 | 9 张表（本重写已实现的领域） |
+| 40 张表 / 63 个迁移 | 10 张表（本重写已实现的领域） |
 | 111 个 Tauri 命令 | `anxu` 子命令（见 `anxu --help`） |
 | 云同步 / MCP / 局域网 / 评审画布 | 未实现（见 `docs/DECISIONS.md`） |
 

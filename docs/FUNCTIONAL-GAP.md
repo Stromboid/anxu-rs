@@ -49,6 +49,8 @@
 
 ## 3. 已实现表里的字段缺口（原版列 vs 重写列）
 
+> 本节是 M0 之前（基线 `7d34a4f`）的快照；**M0 已把下表所有「缺失列」补齐**（`docs/ROADMAP.md` M0，提交见 git log）。表内数字保留作对照。
+
 用 `PRAGMA table_info` 实测原版 vs `crates/anxu-core/src/db.rs` 的 SCHEMA：
 
 | 表 | 原版列数 | 重写列数 | 缺失列 |

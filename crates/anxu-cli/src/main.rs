@@ -53,6 +53,7 @@ enum Cmd {
 }
 
 #[derive(Subcommand)]
+#[allow(clippy::large_enum_variant)] // M0: Set 带十几二十个 Option 字段
 enum ProjectCmd {
     Add {
         name: String,
@@ -71,11 +72,40 @@ enum ProjectCmd {
         id: String,
         value: String,
     },
+    /// 改项目字段（M0）：只改传了的那些
+    Set {
+        id: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        client: Option<String>,
+        #[arg(long)]
+        stage: Option<String>,
+        #[arg(long)]
+        owner: Option<String>,
+        #[arg(long)]
+        start_date: Option<String>,
+        #[arg(long)]
+        due_date: Option<String>,
+        #[arg(long)]
+        address: Option<String>,
+        #[arg(long)]
+        description: Option<String>,
+        #[arg(long)]
+        lng: Option<f64>,
+        #[arg(long)]
+        lat: Option<f64>,
+        #[arg(long)]
+        color: Option<String>,
+        #[arg(long)]
+        r#type: Option<String>,
+    },
     Delete {
         id: String,
     },
 }
 #[derive(Subcommand)]
+#[allow(clippy::large_enum_variant)] // M0: Set 带十几个 Option 字段
 enum TodoCmd {
     Add {
         title: String,
@@ -91,6 +121,40 @@ enum TodoCmd {
     },
     Undone {
         id: String,
+    },
+    /// 改待办字段（M0）：只改传了的那些
+    Set {
+        id: String,
+        #[arg(long)]
+        title: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+        #[arg(long)]
+        due_date: Option<String>,
+        #[arg(long)]
+        priority: Option<i64>,
+        #[arg(long)]
+        important: Option<bool>,
+        #[arg(long)]
+        start_date: Option<String>,
+        #[arg(long)]
+        start_time: Option<String>,
+        #[arg(long)]
+        end_time: Option<String>,
+        #[arg(long)]
+        progress: Option<i64>,
+        #[arg(long)]
+        stage: Option<String>,
+        #[arg(long)]
+        assignee: Option<String>,
+        #[arg(long)]
+        assignees: Option<String>,
+        #[arg(long)]
+        tags: Option<String>,
+        #[arg(long)]
+        parent: Option<String>,
+        #[arg(long)]
+        remind: Option<String>,
     },
 }
 #[derive(Subcommand)]
@@ -113,6 +177,28 @@ enum ContactCmd {
         name: String,
     },
     List,
+    /// 改联系人字段（M0）：只改传了的那些
+    Set {
+        id: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        org: Option<String>,
+        #[arg(long)]
+        title: Option<String>,
+        #[arg(long)]
+        phone: Option<String>,
+        #[arg(long)]
+        tel: Option<String>,
+        #[arg(long)]
+        email: Option<String>,
+        #[arg(long)]
+        wechat: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+        #[arg(long)]
+        extra: Option<String>,
+    },
 }
 #[derive(Subcommand)]
 enum LibraryCmd {
@@ -127,11 +213,56 @@ enum LibraryCmd {
     Search {
         q: String,
     },
+    /// 改资料条目字段（M0）：只改传了的那些
+    Set {
+        id: String,
+        #[arg(long)]
+        title: Option<String>,
+        #[arg(long)]
+        code: Option<String>,
+        #[arg(long)]
+        category: Option<String>,
+        #[arg(long)]
+        status: Option<String>,
+        #[arg(long)]
+        replaced_by: Option<String>,
+        #[arg(long)]
+        issuer: Option<String>,
+        #[arg(long)]
+        effective_date: Option<String>,
+        #[arg(long)]
+        region: Option<String>,
+        #[arg(long)]
+        tags: Option<String>,
+        #[arg(long)]
+        note: Option<String>,
+    },
 }
 #[derive(Subcommand)]
 enum ReviewCmd {
-    Add { project: String, level: String },
-    List { project: String },
+    Add {
+        project: String,
+        level: String,
+    },
+    List {
+        project: String,
+    },
+    /// 改评审字段（M0）：只改传了的那些
+    Set {
+        id: String,
+        #[arg(long)]
+        level: Option<String>,
+        #[arg(long)]
+        status: Option<String>,
+        #[arg(long)]
+        review_date: Option<String>,
+        #[arg(long)]
+        location: Option<String>,
+        #[arg(long)]
+        opinion: Option<String>,
+        #[arg(long)]
+        sort_order: Option<f64>,
+    },
 }
 
 fn main() {
@@ -180,6 +311,41 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                 "{}",
                 serde_json::to_string(&anxu_core::projects::set_status(conn, &id, &value)?)?
             ),
+            ProjectCmd::Set {
+                id,
+                name,
+                client,
+                stage,
+                owner,
+                start_date,
+                due_date,
+                address,
+                description,
+                lng,
+                lat,
+                color,
+                r#type,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::projects::set_fields(
+                    conn,
+                    &id,
+                    &anxu_core::projects::ProjectPatch {
+                        name,
+                        client,
+                        stage_id: stage,
+                        owner_id: owner,
+                        start_date,
+                        due_date,
+                        address,
+                        description,
+                        lng,
+                        lat,
+                        color,
+                        type_id: r#type,
+                    }
+                )?)?
+            ),
             ProjectCmd::Delete { id } => {
                 anxu_core::projects::soft_delete(conn, &id)?;
                 println!("deleted {id}");
@@ -208,6 +374,47 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
             TodoCmd::Undone { id } => println!(
                 "{}",
                 serde_json::to_string(&anxu_core::todos::set_done(conn, &id, false)?)?
+            ),
+            TodoCmd::Set {
+                id,
+                title,
+                note,
+                due_date,
+                priority,
+                important,
+                start_date,
+                start_time,
+                end_time,
+                progress,
+                stage,
+                assignee,
+                assignees,
+                tags,
+                parent,
+                remind,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::todos::set_fields(
+                    conn,
+                    &id,
+                    &anxu_core::todos::TodoPatch {
+                        title,
+                        note,
+                        due_date,
+                        priority,
+                        important,
+                        start_date,
+                        start_time,
+                        end_time,
+                        progress,
+                        stage_id: stage,
+                        assignee_id: assignee,
+                        assignees,
+                        tags,
+                        parent_id: parent,
+                        remind,
+                    }
+                )?)?
             ),
         },
         Cmd::Knowledge { cmd } => match cmd {
@@ -249,6 +456,35 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     println!("{}\t{}\t{}", c.id, c.name, c.phone.unwrap_or_default());
                 }
             }
+            ContactCmd::Set {
+                id,
+                name,
+                org,
+                title,
+                phone,
+                tel,
+                email,
+                wechat,
+                note,
+                extra,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::contacts::set_fields(
+                    conn,
+                    &id,
+                    &anxu_core::contacts::ContactPatch {
+                        name,
+                        org_id: org,
+                        title,
+                        phone,
+                        tel,
+                        email,
+                        wechat,
+                        note,
+                        extra,
+                    }
+                )?)?
+            ),
         },
         Cmd::Library { cmd } => match cmd {
             LibraryCmd::Add {
@@ -274,6 +510,37 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     println!("{}\t{}", i.code.clone().unwrap_or_default(), i.title);
                 }
             }
+            LibraryCmd::Set {
+                id,
+                title,
+                code,
+                category,
+                status,
+                replaced_by,
+                issuer,
+                effective_date,
+                region,
+                tags,
+                note,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::library::set_fields(
+                    conn,
+                    &id,
+                    &anxu_core::library::LibraryPatch {
+                        title,
+                        code,
+                        category,
+                        status,
+                        replaced_by,
+                        issuer,
+                        effective_date,
+                        region,
+                        tags,
+                        note,
+                    }
+                )?)?
+            ),
         },
         Cmd::Review { cmd } => match cmd {
             ReviewCmd::Add { project, level } => println!(
@@ -285,6 +552,29 @@ fn run(conn: &Connection, cmd: Cmd) -> anxu_core::Result<()> {
                     println!("{}\t{}\t{}", r.id, r.level, r.status);
                 }
             }
+            ReviewCmd::Set {
+                id,
+                level,
+                status,
+                review_date,
+                location,
+                opinion,
+                sort_order,
+            } => println!(
+                "{}",
+                serde_json::to_string(&anxu_core::reviews::set_fields(
+                    conn,
+                    &id,
+                    &anxu_core::reviews::ReviewPatch {
+                        level,
+                        status,
+                        review_date,
+                        location,
+                        opinion,
+                        sort_order,
+                    }
+                )?)?
+            ),
         },
     }
     Ok(())

@@ -9,7 +9,7 @@ Consequences: 无 GUI、无同步/网络功能；后续可以在此之上加 Htt
 ## ADR-002: 数据层用 SQLite（rusqlite bundled）
 Status: accepted (2026-12-20)
 Context: 原版数据文件是 SQLite（sqlx），40 张表、63 个迁移；字段名是事实标准。
-Decision: rusqlite 0.37 + bundled SQLite；schema 用 `execute_batch` 建表（IF NOT EXISTS）。只建已实现的 9 张表。
+Decision: rusqlite 0.37 + bundled SQLite；schema 用 `execute_batch` 建表（IF NOT EXISTS）。只建已实现的 10 张表。
 Consequences: 不需要 sqlx 的异步与编译期检查；单文件数据库方便分发。
 
 ## ADR-003: 沿用原版字段名、约束与软删除

@@ -19,14 +19,23 @@ CREATE TABLE IF NOT EXISTS projects (
   name TEXT NOT NULL,
   client TEXT,
   stage_id TEXT REFERENCES stages(id),
+  owner_id TEXT, -- M1: people(id) 建表后再加外键
   deal_status TEXT NOT NULL DEFAULT 'negotiating'
      CHECK (deal_status IN ('negotiating','won','lost','paused')),
   progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
   start_date TEXT,
   due_date TEXT,
   address TEXT,
+  lng REAL,
+  lat REAL,
   description TEXT,
   parent_id TEXT REFERENCES projects(id),
+  geometry TEXT,
+  pinned_at TEXT,
+  color TEXT,
+  extra TEXT NOT NULL DEFAULT '{}',
+  member_roles TEXT NOT NULL DEFAULT '{}',
+  type_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   deleted_at TEXT
@@ -39,12 +48,25 @@ CREATE TABLE IF NOT EXISTS todos (
   done INTEGER NOT NULL DEFAULT 0,
   done_at TEXT,
   due_date TEXT,
+  assignee_id TEXT,
   important INTEGER NOT NULL DEFAULT 0,
-  priority INTEGER NOT NULL DEFAULT 0,
   sort_order REAL NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  deleted_at TEXT
+  deleted_at TEXT,
+  start_date TEXT,
+  progress INTEGER,
+  stage_id TEXT,
+  assignees TEXT,
+  priority INTEGER NOT NULL DEFAULT 0,
+  remind TEXT,
+  remind_ack TEXT,
+  remind_snooze TEXT,
+  note_doc TEXT,
+  tags TEXT,
+  parent_id TEXT,
+  start_time TEXT,
+  end_time TEXT
 );
 CREATE TABLE IF NOT EXISTS knowledge_docs (
   id TEXT PRIMARY KEY,
@@ -56,7 +78,8 @@ CREATE TABLE IF NOT EXISTS knowledge_docs (
   sort_order REAL NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  deleted_at TEXT
+  deleted_at TEXT,
+  cover TEXT
 );
 CREATE TABLE IF NOT EXISTS organizations (
   id TEXT PRIMARY KEY,
@@ -78,7 +101,8 @@ CREATE TABLE IF NOT EXISTS contacts (
   note TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  deleted_at TEXT
+  deleted_at TEXT,
+  extra TEXT
 );
 CREATE TABLE IF NOT EXISTS library_items (
   id TEXT PRIMARY KEY,
@@ -93,6 +117,14 @@ CREATE TABLE IF NOT EXISTS library_items (
   region TEXT,
   tags TEXT NOT NULL DEFAULT '[]',
   note TEXT,
+  file_path TEXT,
+  file_name TEXT,
+  file_size INTEGER,
+  fingerprint TEXT,
+  extra TEXT NOT NULL DEFAULT '{}',
+  source_path TEXT,
+  extent TEXT,
+  type_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   deleted_at TEXT
@@ -103,7 +135,10 @@ CREATE TABLE IF NOT EXISTS project_reviews (
   stage_id TEXT REFERENCES stages(id),
   level TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',
-  note TEXT,
+  review_date TEXT,
+  location TEXT,
+  opinion TEXT,
+  sort_order REAL NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   deleted_at TEXT
@@ -118,15 +153,98 @@ CREATE TABLE IF NOT EXISTS version_groups (
 );
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
+  value TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT '',
+  deleted_at TEXT
 );
 "#;
+
+/// M0 迁移：给 M0 之前创建的老库补上缺的列，并把 project_reviews.note 并入 opinion。
+/// 新库在 SCHEMA 里已经带齐这些列，此函数是幂等的。
+pub fn migrate(conn: &Connection) -> rusqlite::Result<()> {
+    fn has_column(conn: &Connection, table: &str, col: &str) -> rusqlite::Result<bool> {
+        let mut st = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            let name: String = r.get(1)?;
+            if name == col {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+    let add = |table: &str, col: &str, decl: &str| -> rusqlite::Result<()> {
+        if !has_column(conn, table, col)? {
+            conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {col} {decl}"))?;
+        }
+        Ok(())
+    };
+
+    // projects
+    add("projects", "owner_id", "TEXT")?;
+    add("projects", "lng", "REAL")?;
+    add("projects", "lat", "REAL")?;
+    add("projects", "geometry", "TEXT")?;
+    add("projects", "pinned_at", "TEXT")?;
+    add("projects", "color", "TEXT")?;
+    add("projects", "extra", "TEXT NOT NULL DEFAULT '{}'")?;
+    add("projects", "member_roles", "TEXT NOT NULL DEFAULT '{}'")?;
+    add("projects", "type_id", "TEXT")?;
+    // todos
+    add("todos", "assignee_id", "TEXT")?;
+    add("todos", "start_date", "TEXT")?;
+    add("todos", "progress", "INTEGER")?;
+    add("todos", "stage_id", "TEXT")?;
+    add("todos", "assignees", "TEXT")?;
+    add("todos", "remind", "TEXT")?;
+    add("todos", "remind_ack", "TEXT")?;
+    add("todos", "remind_snooze", "TEXT")?;
+    add("todos", "note_doc", "TEXT")?;
+    add("todos", "tags", "TEXT")?;
+    add("todos", "parent_id", "TEXT")?;
+    add("todos", "start_time", "TEXT")?;
+    add("todos", "end_time", "TEXT")?;
+    // knowledge_docs
+    add("knowledge_docs", "cover", "TEXT")?;
+    // contacts
+    add("contacts", "extra", "TEXT")?;
+    // library_items
+    add("library_items", "file_path", "TEXT")?;
+    add("library_items", "file_name", "TEXT")?;
+    add("library_items", "file_size", "INTEGER")?;
+    add("library_items", "fingerprint", "TEXT")?;
+    add("library_items", "type_id", "TEXT")?;
+    add("library_items", "extra", "TEXT NOT NULL DEFAULT '{}'")?;
+    add("library_items", "source_path", "TEXT")?;
+    add("library_items", "extent", "TEXT")?;
+    // project_reviews：note → opinion（原版没有 note）
+    if has_column(conn, "project_reviews", "note")? {
+        if !has_column(conn, "project_reviews", "opinion")? {
+            conn.execute_batch("ALTER TABLE project_reviews ADD COLUMN opinion TEXT")?;
+        }
+        conn.execute_batch(
+            "UPDATE project_reviews SET opinion = COALESCE(opinion, note);\n             ALTER TABLE project_reviews DROP COLUMN note",
+        )?;
+    } else {
+        add("project_reviews", "opinion", "TEXT")?;
+    }
+    add("project_reviews", "review_date", "TEXT")?;
+    add("project_reviews", "location", "TEXT")?;
+    add("project_reviews", "sort_order", "REAL NOT NULL DEFAULT 0")?;
+    // app_settings 时间戳
+    add("app_settings", "created_at", "TEXT NOT NULL DEFAULT ''")?;
+    add("app_settings", "updated_at", "TEXT NOT NULL DEFAULT ''")?;
+    add("app_settings", "deleted_at", "TEXT")?;
+    Ok(())
+}
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
     let conn = Connection::open(path)?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     conn.execute_batch(SCHEMA)?;
+    migrate(&conn)?;
     Ok(conn)
 }
 
